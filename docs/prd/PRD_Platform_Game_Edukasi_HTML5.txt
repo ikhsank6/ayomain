@@ -1,0 +1,934 @@
+PRODUCT REQUIREMENTS DOCUMENT (PRD) PLATFORM GAME EDUKASI ANAK BERBASIS
+WEB HTML5 Versi: 1.0 Tanggal: 27 November 2026 Status: Draft untuk dasar
+perencanaan dan pengembangan
+
+====================================================================== 1.
+RINGKASAN PRODUK
+======================================================================
+
+1.1 Nama Produk Nama sementara: Dunia Bermain / Kids Learning Games
+Platform. Nama final, domain, identitas merek, dan aset visual
+ditentukan pada tahap branding.
+
+1.2 Deskripsi Platform berbasis web yang menyediakan kumpulan mini-game
+edukasi interaktif untuk anak. Game dapat dimainkan langsung melalui
+browser pada desktop, tablet, dan smartphone tanpa instalasi aplikasi.
+
+Platform memiliki katalog game, profil anak, akun orang tua, sistem
+akses gratis dan berbayar, pembayaran, membership, penyimpanan progres,
+serta dashboard administrasi.
+
+Setiap mini-game dikembangkan sebagai paket HTML5 mandiri. Portal utama
+bertanggung jawab atas akun, katalog, otorisasi akses, pembayaran, dan
+data progres. Game bertanggung jawab atas pengalaman bermain, interaksi,
+audio, animasi, dan pelaporan hasil sesi.
+
+1.3 Visi Produk Menjadi platform permainan edukasi yang menyenangkan,
+aman, mudah digunakan, dan dapat terus berkembang melalui penambahan
+koleksi game.
+
+1.4 Tujuan Bisnis - Menyediakan satu tempat untuk berbagai game
+edukasi. - Menggunakan model freemium: sebagian game gratis dan sebagian
+premium. - Mendukung pembelian akses satu game maupun subscription. -
+Memudahkan tim konten menambahkan atau memperbarui game tanpa redeploy
+portal utama. - Membangun basis data progres untuk membantu orang tua
+memahami aktivitas belajar anak. - Menyediakan fondasi teknis yang dapat
+menampung puluhan hingga ratusan game.
+
+1.5 Prinsip Produk - Child-friendly: antarmuka sederhana, visual
+menarik, dan navigasi mudah. - Parent-controlled: pembelian dan
+pengaturan akun dilakukan orang tua. - Game-first: pengalaman bermain
+tidak terganggu elemen portal. - Modular: setiap game dapat
+dikembangkan, diuji, dan dirilis secara terpisah. - Secure-by-design:
+akses premium dan transaksi selalu divalidasi backend. - Mobile-first:
+pengalaman harus nyaman pada perangkat layar sentuh.
+
+1.6 Asumsi Awal - Target awal anak usia 3-8 tahun. - Akun utama dimiliki
+orang tua/wali. - Satu akun orang tua dapat memiliki beberapa profil
+anak. - Game awal mayoritas 2D; game 3D dapat ditambahkan kemudian. -
+Bahasa awal adalah Bahasa Indonesia. - Platform berbasis web responsif
+dan tidak memerlukan aplikasi native pada MVP.
+
+======================================================================
+2. TUJUAN, KPI, DAN BATASAN
+======================================================================
+
+2.1 Tujuan Pengguna Anak: - Menemukan dan memainkan game sesuai usia. -
+Memahami instruksi melalui gambar, suara, dan contoh. - Mendapat umpan
+balik positif setelah menyelesaikan aktivitas.
+
+Orang tua: - Membuat dan mengelola profil anak. - Mengetahui game yang
+dapat dimainkan. - Membeli game atau paket membership. - Melihat
+ringkasan aktivitas dan progres anak.
+
+Admin/Content Manager: - Mengelola katalog, kategori, metadata, akses,
+dan publikasi game. - Mengelola pengguna, paket, transaksi, dan
+subscription. - Memantau penggunaan serta laporan dasar.
+
+2.2 KPI Awal KPI berikut adalah target awal yang perlu divalidasi
+setelah MVP: - Pengguna dapat membuka katalog dan memulai game tanpa
+bantuan. - Waktu pemuatan awal portal ditargetkan kurang dari 3 detik
+pada jaringan dan perangkat yang memadai. - Game pertama dapat mulai
+dimainkan setelah aset penting selesai dimuat. - Minimal 3 game tersedia
+pada MVP. - Seluruh keputusan akses premium divalidasi oleh backend. -
+Setiap sesi game yang selesai dapat tersimpan dan ditampilkan pada
+riwayat. - Tidak ada transaksi yang dianggap berhasil hanya berdasarkan
+redirect browser; status harus diverifikasi melalui webhook/payment API.
+
+2.3 Di Luar Ruang Lingkup MVP - Aplikasi native Android/iOS. -
+Multiplayer real-time. - Chat, forum, dan komunikasi publik
+antarpengguna. - Iklan pihak ketiga. - AI tutor personal. - Marketplace
+bagi developer eksternal. - Sistem sekolah/kelas dan manajemen guru.
+Fitur tersebut dapat dipertimbangkan setelah validasi produk.
+
+======================================================================
+3. TARGET PENGGUNA DAN ROLE
+======================================================================
+
+3.1 Persona
+
+A. Anak - Usia awal: 3-8 tahun. - Menggunakan perangkat bersama atau
+perangkat yang disiapkan orang tua. - Membutuhkan tombol besar,
+instruksi singkat, ikon yang mudah dikenali, audio, dan umpan balik
+langsung. - Tidak seharusnya diminta mengisi formulir panjang atau
+memasukkan data pembayaran.
+
+B. Orang Tua/Wali - Mendaftarkan akun dan mengelola profil anak. -
+Mengatur informasi dasar dan preferensi. - Membeli akses game atau
+subscription. - Melihat riwayat aktivitas dan progres.
+
+C. Admin - Mengelola semua konfigurasi platform. - Mengelola role dan
+akses. - Melihat laporan transaksi dan aktivitas.
+
+D. Content Manager - Mengelola game, kategori, metadata, aset, versi,
+dan status publikasi. - Tidak otomatis memiliki hak mengelola pembayaran
+atau konfigurasi keamanan.
+
+3.2 Role dan Hak Akses
+
+Guest: - Melihat halaman publik dan katalog yang diizinkan. - Melihat
+detail game. - Tidak dapat memainkan game yang mensyaratkan login.
+
+Parent: - Mengelola akun dan profil anak miliknya. - Memainkan game
+gratis setelah memilih profil. - Membeli produk dan melihat transaksi. -
+Melihat progres profil anak miliknya.
+
+Child Profile: - Memainkan game yang diizinkan untuk profil tersebut. -
+Melihat reward dan progres miliknya. - Tidak memiliki akses ke halaman
+pembayaran, pengaturan akun, atau dashboard admin.
+
+Content Manager: - CRUD kategori dan game sesuai permission. -
+Mengunggah bundle dan aset game. - Mengelola draft, review, dan
+publikasi jika diberi izin.
+
+Admin: - Akses penuh sesuai kebijakan organisasi. - Mengelola user,
+role, produk, transaksi, subscription, entitlement, dan pengaturan.
+
+3.3 Prinsip Akun Anak Akun pembayaran dimiliki orang tua/wali. Anak
+menggunakan profil turunan di dalam akun tersebut. Profil anak tidak
+perlu memiliki email atau password sendiri pada MVP. Pemilihan profil
+anak dapat menggunakan avatar/PIN orang tua jika diperlukan untuk
+mencegah anak masuk ke area orang tua.
+
+======================================================================
+4. KONSEP PRODUK DAN INFORMASI ARSITEKTUR UX
+======================================================================
+
+4.1 Struktur Navigasi Portal Anak - Beranda - Semua Game - Kategori -
+Game Favorit - Terakhir Dimainkan - Profil Anak - Bantuan untuk Orang
+Tua
+
+Navigasi anak harus ringkas. Menu pembayaran, pengaturan akun, dan
+logout ditempatkan di area orang tua, bukan di area bermain anak.
+
+4.2 Struktur Navigasi Orang Tua - Ringkasan - Profil Anak - Aktivitas
+dan Progres - Paket dan Membership - Pembelian/Transaksi - Pengaturan
+Akun - Bantuan
+
+4.3 Struktur Navigasi Admin - Dashboard - Pengguna - Profil Anak -
+Kategori - Game - Versi Game - Aset Game - Produk dan Paket - Pesanan -
+Pembayaran - Subscription - Entitlements/Hak Akses - Laporan -
+Pengaturan
+
+4.4 Halaman Utama / Landing Page Tujuan: - Menjelaskan manfaat platform
+kepada orang tua. - Menampilkan beberapa game unggulan. - Menjelaskan
+perbedaan akses gratis dan premium. - Mengarahkan pengguna untuk
+mendaftar atau login.
+
+Komponen: - Header dan logo. - Hero section dengan ilustrasi
+karakter/game. - CTA: Mulai Bermain dan Lihat Game. - Game unggulan. -
+Kategori pembelajaran. - Penjelasan keamanan dan kontrol orang tua. -
+Penjelasan paket. - FAQ. - Footer dan tautan kebijakan privasi.
+
+4.5 Beranda Anak Komponen: - Sapaan berdasarkan nama panggilan profil. -
+Avatar anak. - Tombol kategori dengan ikon besar. - Game
+rekomendasi/unggulan. - Game terakhir dimainkan. - Game gratis. - Game
+premium yang terkunci dengan label yang jelas. - Tombol kembali ke area
+orang tua yang dilindungi.
+
+4.6 Katalog Game Fitur: - Grid kartu game. - Pencarian berdasarkan
+nama. - Filter kategori. - Filter rentang usia. - Filter tingkat
+kesulitan. - Filter gratis/premium. - Urutan terbaru dan populer. -
+Status game: dapat dimainkan, terkunci, atau tidak tersedia.
+
+Informasi kartu: - Thumbnail. - Nama game. - Deskripsi singkat. -
+Rentang usia. - Kategori. - Label Gratis/Premium. - Status akses
+pengguna. - Tombol Mainkan atau Lihat Detail.
+
+4.7 Detail Game Menampilkan: - Thumbnail atau preview. - Nama dan
+deskripsi. - Tujuan pembelajaran. - Rentang usia. - Durasi perkiraan. -
+Tingkat kesulitan. - Cara bermain. - Kebutuhan orientasi layar. - Label
+akses dan harga jika premium. - Tombol Mainkan/Beli/Berlangganan sesuai
+status akses.
+
+4.8 Game Player Saat game dibuka: - Tampilkan game dalam area fokus
+penuh. - Hilangkan navigasi portal yang tidak diperlukan. - Sediakan
+tombol keluar, pause, resume, dan mute. - Pastikan tombol keluar meminta
+konfirmasi jika sesi sedang berlangsung. - Tampilkan loading progress
+bila aset perlu diunduh. - Tangani kondisi jaringan terputus. - Kembali
+ke portal setelah sesi berakhir.
+
+Game dapat dibuka melalui halaman khusus atau iframe terisolasi.
+Rekomendasi awal adalah game di-host pada subdomain/CDN terpisah dan
+di-embed secara terkontrol jika kebutuhan integrasi memerlukannya. Jika
+iframe digunakan, terapkan sandbox dan allowlist permission secara
+ketat.
+
+4.9 Area Orang Tua - Ringkasan jumlah sesi dan waktu bermain. - Daftar
+profil anak. - Riwayat game. - Ringkasan skor/level. - Pengelolaan
+favorit jika fitur tersedia. - Pembelian dan membership. - Kontrol akun
+dan privasi.
+
+4.10 Admin Dashboard Dashboard menampilkan: - Total akun orang tua. -
+Total profil anak. - Jumlah game aktif. - Jumlah game gratis dan
+premium. - Transaksi berhasil/pending/gagal. - Subscription
+aktif/kedaluwarsa. - Game paling sering dimainkan. - Aktivitas terbaru.
+
+======================================================================
+5. KONSEP VISUAL DAN DESIGN SYSTEM
+======================================================================
+
+5.1 Arah Visual Arah desain mengacu pada referensi game yang diberikan:
+dunia 3D kartun, warna cerah, karakter ramah, objek berukuran besar, dan
+aktivitas sederhana seperti mengambil buah lalu memasukkannya ke
+keranjang.
+
+Karakter visual: - Ceria, hangat, aman, dan tidak menakutkan. -
+Ilustrasi kartun dengan bentuk membulat. - Objek utama jelas dan tidak
+terlalu ramai. - Warna cerah tetapi tetap memiliki kontras yang baik. -
+Gunakan karakter pemandu/mascot sebagai elemen identitas. - Hindari
+tampilan yang terlalu padat atau banyak teks.
+
+5.2 Palet Warna Rekomendasi Warna berikut merupakan titik awal, bukan
+ketentuan final: - Primary: hijau cerah (#35B95A) untuk aksi positif. -
+Secondary: oranye (#FF9F35) untuk CTA dan elemen interaktif. - Accent:
+kuning (#FFD34E) untuk reward dan bintang. - Sky: biru muda (#7CCDF2)
+untuk latar/elemen pendukung. - Background: krem muda (#FFF4D8). - Text:
+cokelat gelap (#49382B). - Premium: ungu (#8B65D8) atau emas lembut. -
+Error: merah yang tetap ramah dan mudah dikenali.
+
+Pastikan warna teks dan tombol memenuhi kontras yang memadai. Jangan
+mengandalkan warna saja untuk menyampaikan status; gunakan ikon dan
+label.
+
+5.3 Tipografi - Gunakan font sans-serif yang ramah dan mudah dibaca. -
+Pilih font dengan bentuk huruf jelas untuk pembaca awal. - Ukuran teks
+instruksi game harus besar. - Batasi jumlah kalimat pada layar anak. -
+Gunakan font fallback sistem untuk performa dan ketersediaan.
+
+5.4 Komponen UI - Tombol besar dengan sudut membulat. - Kartu game
+dengan thumbnail dominan. - Badge Gratis dan Premium. - Avatar
+karakter. - Progress bar. - Bintang/reward. - Modal konfirmasi. -
+Tooltip atau instruksi visual sederhana. - Ikon yang konsisten. -
+Skeleton/loading state. - Empty state yang ramah. - Error state dengan
+instruksi pemulihan sederhana.
+
+5.5 Aturan Interaksi Anak - Area sentuh idealnya sekitar 44-56 CSS px
+atau lebih besar untuk aksi utama. - Jangan menggunakan hover sebagai
+satu-satunya cara interaksi. - Hindari drag gesture yang terlalu
+presisi. - Berikan respons visual dan suara setelah aksi. - Sediakan
+tombol ulangi instruksi. - Berikan petunjuk jika anak tidak berhasil. -
+Hindari hukuman atau animasi gagal yang membuat anak takut. - Sediakan
+opsi mute dan pengaturan volume. - Hindari timer yang memberi tekanan,
+kecuali memang bagian dari tujuan pembelajaran.
+
+5.6 Desain Responsif Desktop: - Katalog dapat menggunakan 4-5 kolom
+sesuai lebar layar. - Game dapat menggunakan area tengah dengan rasio
+sesuai game.
+
+Tablet: - Katalog 2-3 kolom. - Prioritaskan kontrol sentuh. - Game dapat
+mengunci orientasi landscape jika memang diperlukan dan dijelaskan
+sebelum mulai.
+
+Mobile: - Katalog 1-2 kolom. - Tombol utama mudah dijangkau. - Hindari
+teks kecil. - Game harus menyesuaikan viewport dan safe area. - Jangan
+memaksa landscape untuk semua game.
+
+5.7 Design Deliverables Sebelum implementasi final, siapkan: - Moodboard
+visual. - Logo dan mascot. - Design tokens. - Komponen UI. - Wireframe
+landing page. - Wireframe beranda anak. - Wireframe katalog dan detail
+game. - Wireframe game player. - Wireframe area orang tua. - Wireframe
+admin dashboard. - Prototype interaktif untuk desktop dan mobile. -
+Panduan penggunaan aset dan ilustrasi.
+
+======================================================================
+6. KONSEP GAME DAN GAME DESIGN
+======================================================================
+
+6.1 Kategori Game Awal - Matematika: berhitung, mengenal angka,
+penjumlahan sederhana. - Bahasa: alfabet, mengenal huruf, kosakata. -
+Mengenal lingkungan: buah, hewan, kendaraan, warna, bentuk. - Logika:
+mencocokkan, mengurutkan, puzzle. - Memori: memory cards dan pengenalan
+pola. - Kreativitas: mewarnai dan menggambar.
+
+6.2 Contoh Game MVP
+
+Game 1: Masukkan Tiga Pisang Tujuan: mengenal angka dan menghitung
+objek. Alur: 1. Narator mengatakan “Masukkan tiga pisang”. 2. Anak
+memilih pisang dari papan. 3. Anak drag atau tap pisang. 4. Anak
+memasukkan objek ke keranjang. 5. Sistem menghitung objek yang benar. 6.
+Jika jumlah sesuai, tampilkan animasi dan suara positif. 7. Jika salah,
+berikan petunjuk tanpa menghukum. 8. Simpan hasil sesi.
+
+Game 2: Cocokkan Hewan Tujuan: mengenal nama dan bentuk hewan. Alur: 1.
+Tampilkan beberapa gambar hewan dan bayangan/siluet. 2. Narator menyebut
+nama hewan. 3. Anak memilih atau menyeret gambar ke pasangan yang tepat.
+4. Berikan umpan balik visual dan audio. 5. Naikkan tingkat kesulitan
+setelah beberapa jawaban benar.
+
+Game 3: Kenali Huruf Tujuan: mengenal bentuk dan bunyi huruf. Alur: 1.
+Tampilkan satu huruf besar. 2. Putar audio pengucapan huruf. 3. Anak
+memilih huruf yang sama dari beberapa pilihan. 4. Berikan contoh kata
+sederhana. 5. Simpan akurasi dan progres.
+
+6.3 Standar Setiap Game Setiap game minimal memiliki: - ID dan versi. -
+Nama dan deskripsi. - Tujuan pembelajaran. - Rentang usia. - Tingkat
+kesulitan. - Thumbnail. - Orientasi. - Instruksi awal. - Audio narasi
+bila relevan. - Kontrol pause/resume/restart. - Mekanisme
+menang/selesai. - Mekanisme bantuan. - Pengiriman hasil sesi. -
+Penanganan error dan koneksi. - Aset yang telah dioptimasi.
+
+6.4 Game Design Document (GDD) Setiap game yang akan dikembangkan harus
+memiliki dokumen terpisah yang berisi: - Konsep dan tujuan
+pembelajaran. - Target usia. - Core gameplay loop. - Aturan permainan. -
+Daftar level. - Skema tingkat kesulitan. - Daftar scene. - Wireframe
+setiap scene. - Daftar sprite, animasi, audio, dan efek. - Instruksi dan
+dialog. - Kondisi berhasil/gagal. - Sistem skor/reward. - Event yang
+dikirim ke platform. - Daftar test case.
+
+======================================================================
+7. TEKNOLOGI DAN ARSITEKTUR
+======================================================================
+
+7.1 Rekomendasi Technology Stack
+
+Frontend Portal: - Vue 3. - TypeScript. - Vite. - Tailwind CSS. - Pinia
+untuk state management bila diperlukan. - Vue Router. - Komponen UI yang
+konsisten dan aksesibel.
+
+Backend: - Laravel versi stabil yang kompatibel dengan lingkungan
+deployment. - REST API dengan versioning /api/v1. - Laravel Sanctum atau
+mekanisme token yang sesuai untuk autentikasi portal. - Authorization
+melalui Policies/Gates. - Queue untuk pekerjaan asinkron. - Scheduler
+untuk proses subscription dan tugas berkala.
+
+Game Engine: - Phaser 3 untuk game 2D. - TypeScript direkomendasikan
+untuk proyek game yang berkembang. - HTML5 Canvas/WebGL. - Web Audio API
+untuk audio. - Asset atlas/spritesheet untuk mengurangi request. -
+PixiJS dapat dipertimbangkan untuk game yang membutuhkan rendering
+khusus.
+
+Database: - PostgreSQL sebagai database utama. - Redis untuk cache, rate
+limiting, queue bila sesuai, dan data sementara. - Object storage
+S3-compatible untuk bundle game, gambar, audio, dan file.
+
+Payment: - Midtrans atau Xendit. - Integrasi menggunakan server-side API
+dan webhook. - Payment provider dipilih setelah evaluasi biaya, metode
+pembayaran, dan kebutuhan bisnis.
+
+Infrastructure: - Docker untuk packaging. - Nginx atau reverse proxy
+setara. - Object storage dan CDN untuk distribusi game. - HTTPS wajib. -
+CI/CD untuk portal, backend, dan bundle game. - Monitoring aplikasi,
+log, error, dan uptime.
+
+7.2 Diagram Arsitektur Logis
+
+Browser Pengguna | +– Portal Web (Vue 3) | | | +– Backend API (Laravel)
+| | | +– PostgreSQL | +– Redis | +– Payment Gateway | +– Object Storage
+| +– Game Player | +– Game Bundle HTML5 dari CDN/Object Storage | +–
+Game Session API | +– Progress/Result API
+
+7.3 Pemisahan Domain yang Disarankan - www.example.com: landing page dan
+portal. - api.example.com: backend API. - games.example.com: bundle
+game. - cdn.example.com: aset statis jika diperlukan.
+
+Nama domain di atas hanya contoh dan harus disesuaikan dengan domain
+aktual.
+
+7.4 Prinsip Modular Portal utama tidak menyimpan source setiap game
+sebagai bagian dari bundle frontend portal. Setiap game dirilis sebagai
+paket mandiri dengan versi tersendiri. Backend menyimpan metadata dan
+URL entry point game.
+
+Penambahan game baru idealnya melalui: 1. Developer membuat bundle game.
+2. Bundle diuji di staging. 3. Bundle diunggah ke object storage. 4.
+Admin membuat metadata game. 5. Admin memilih versi dan mengatur akses.
+6. Game dipublikasikan. 7. Portal menampilkan game sesuai status dan
+entitlement.
+
+7.5 Struktur Repository yang Disarankan
+
+game-platform/ apps/ portal/ # Vue 3 portal admin/ # Admin, dapat satu
+aplikasi dengan portal api/ # Laravel games/ counting-fruits/
+animal-matching/ alphabet-learning/ packages/ game-sdk/ # SDK komunikasi
+standar game shared-types/ # Tipe data bersama infrastructure/ docker/
+nginx/ ci-cd/ docs/ prd/ game-design/
+
+Monorepo atau multi-repository dapat dipilih berdasarkan jumlah
+developer dan pipeline deployment. Untuk tim kecil, monorepo memudahkan
+pengelolaan standar SDK. Bundle game tetap harus dapat dibangun dan
+dirilis secara independen.
+
+======================================================================
+8. GAME RUNTIME DAN INTEGRASI PORTAL
+======================================================================
+
+8.1 Prinsip Integrasi Game adalah aplikasi web mandiri. Portal tidak
+boleh mempercayai data skor atau status pembelian yang dikirim browser
+tanpa validasi.
+
+8.2 Alur Memulai Game 1. Pengguna memilih profil anak. 2. Pengguna
+memilih game. 3. Portal meminta backend memeriksa akses. 4. Backend
+memeriksa status game, profil, dan entitlement. 5. Jika akses diizinkan,
+backend membuat game session. 6. Backend mengembalikan session token
+berumur pendek dan URL game. 7. Portal membuka game. 8. Game memulai
+sesi menggunakan konfigurasi yang diberikan. 9. Game mengirim event atau
+hasil sesi. 10. Backend memvalidasi dan menyimpan hasil. 11. Portal
+menampilkan ringkasan sesi.
+
+8.3 Game SDK Buat library internal, misalnya @platform/game-sdk, agar
+semua game memiliki pola integrasi sama.
+
+Kemampuan SDK: - Menerima konfigurasi sesi. - Mengambil informasi game
+dan profil minimal yang diperlukan. - Mengirim event game_started. -
+Mengirim event level_completed. - Mengirim event game_completed. -
+Mengirim event game_paused bila dibutuhkan. - Mengirim hasil sesi. -
+Mengirim heartbeat opsional untuk sesi panjang. - Menangani token
+kedaluwarsa. - Menangani koneksi terputus. - Meminta keluar dari game.
+
+Jangan mengirim data pribadi anak yang tidak dibutuhkan game.
+
+8.4 Komunikasi Pilihan: A. API langsung dari game ke backend: -
+Sederhana dan mudah dipahami. - Game menggunakan token sesi terbatas. -
+Cocok untuk game yang di-host pada domain terpisah.
+
+B. postMessage antara iframe dan portal: - Cocok untuk komunikasi
+seperti game meminta keluar atau portal menerima event. - Wajib
+memvalidasi origin pengirim. - Wajib memeriksa struktur payload. -
+Jangan menggunakan wildcard target origin untuk data sensitif. -
+Tetapkan allowlist domain game.
+
+Kedua pendekatan dapat dipakai bersama. API digunakan untuk penyimpanan
+hasil; postMessage untuk komunikasi antartampilan.
+
+8.5 Session Token - Token khusus satu sesi dan satu game. - Memiliki
+masa berlaku singkat. - Memiliki audience/scope yang jelas. - Tidak
+dapat digunakan untuk mengakses endpoint akun atau pembayaran. - Dapat
+dicabut atau ditandai selesai. - Hindari menaruh token permanen di
+URL. - Jangan menyimpan token sensitif dalam localStorage jika tidak
+diperlukan. - Terapkan rate limit dan validasi server-side.
+
+8.6 Integritas Skor Browser dapat dimodifikasi oleh pengguna. Oleh
+karena itu: - Jangan memperlakukan skor client sebagai bukti transaksi
+atau hak akses. - Batasi format dan rentang nilai. - Validasi urutan
+event dan durasi yang masuk akal. - Gunakan aturan permainan server-side
+untuk reward bernilai bisnis. - Untuk game edukasi kasual, skor dapat
+disimpan sebagai hasil aktivitas dengan label bahwa skor berasal dari
+client. - Hindari memberikan hadiah finansial atau nilai berharga hanya
+berdasarkan skor client.
+
+======================================================================
+9. MODEL AKSES GRATIS, PEMBELIAN, DAN SUBSCRIPTION
+======================================================================
+
+9.1 Jenis Akses FREE: - Dapat dimainkan sesuai aturan platform. - Tidak
+memerlukan pembelian. - Login dapat diwajibkan agar progres tersimpan.
+
+PAID INDIVIDUAL: - Pengguna membeli satu game atau satu konten
+tertentu. - Hak akses berlaku sesuai kebijakan produk. - Contoh:
+pembelian permanen atau masa akses tertentu.
+
+SUBSCRIPTION: - Pengguna berlangganan bulanan/tahunan. - Membership
+memberikan akses pada kumpulan game yang ditentukan. - Akses berakhir
+atau berubah sesuai status subscription.
+
+PROMO/ADMIN GRANT: - Akses melalui voucher, promosi, atau pemberian
+admin. - Harus memiliki sumber, masa berlaku, dan audit trail.
+
+9.2 Entitlement Entitlement adalah catatan hak akses yang menjadi sumber
+keputusan backend.
+
+Contoh resource: - game:counting-fruits - game:animal-matching -
+collection:premium-all - category:mathematics
+
+Setiap entitlement minimal menyimpan: - Owner account. - Resource type
+dan resource ID. - Source type: free, purchase, subscription, voucher,
+admin. - Source reference. - Starts at. - Expires at, jika ada. -
+Status. - Created at dan revoked at.
+
+Untuk profil anak, tentukan apakah entitlement melekat pada akun orang
+tua atau profil anak. Rekomendasi MVP: pembelian melekat pada akun orang
+tua dan dapat digunakan oleh seluruh profil anak di bawah akun tersebut,
+kecuali model bisnis mengharuskan lisensi per anak.
+
+9.3 Contoh Paket Free: - Akses ke game gratis.
+
+Premium Bulanan: - Akses koleksi premium selama satu bulan.
+
+Premium Tahunan: - Akses koleksi premium selama satu tahun.
+
+Individual Game: - Akses ke satu game tertentu.
+
+Harga, pajak, masa akses, auto-renewal, kebijakan pembatalan, dan refund
+harus ditetapkan oleh pemilik produk sebelum implementasi pembayaran.
+
+9.4 Alur Pembelian 1. Orang tua memilih paket/game. 2. Backend membuat
+order dengan status pending. 3. Backend meminta payment provider membuat
+transaksi. 4. Pengguna menyelesaikan pembayaran. 5. Payment provider
+mengirim webhook. 6. Backend memverifikasi signature dan status melalui
+mekanisme provider. 7. Backend memproses webhook secara idempotent. 8.
+Order berubah menjadi paid jika pembayaran valid. 9. Backend membuat
+entitlement. 10. Portal memperbarui status akses.
+
+Jangan mengaktifkan akses premium hanya karena pengguna kembali ke
+halaman success. Webhook dan verifikasi server-side adalah sumber status
+pembayaran.
+
+9.5 Status Transaksi - pending - paid - failed - expired - cancelled -
+refunded - partially_refunded jika didukung
+
+9.6 Subscription Perlu mendukung: - active - pending - past_due jika
+model provider mendukung - cancelled - expired - suspended bila
+diperlukan
+
+Aturan renewal, grace period, pembatalan, dan kegagalan pembayaran harus
+ditentukan secara eksplisit.
+
+======================================================================
+10. RANCANGAN DATABASE AWAL
+======================================================================
+
+Catatan: rancangan berikut adalah model konseptual. Nama kolom, tipe
+data, index, foreign key, dan normalisasi final ditetapkan pada tahap
+technical design.
+
+10.1 users - id - name - email - password - status - email_verified_at -
+created_at - updated_at
+
+10.2 child_profiles - id - parent_user_id - display_name - birth_date
+atau age_band sesuai kebijakan privasi - avatar - preferences_json -
+status - created_at - updated_at
+
+10.3 roles / permissions - id - name - permissions Jika menggunakan
+package role-permission, sesuaikan model dengan package tersebut.
+
+10.4 game_categories - id - name - slug - description - icon -
+sort_order - status
+
+10.5 games - id - category_id - title - slug - description -
+learning_objectives - min_age - max_age - difficulty - access_type -
+thumbnail_url - status - published_at - created_by - created_at -
+updated_at
+
+10.6 game_versions - id - game_id - version - entry_url - bundle_path -
+manifest_json - release_notes - status - published_at - created_at
+
+10.7 game_assets - id - game_version_id - asset_type - file_path -
+file_size - mime_type - metadata_json
+
+10.8 products - id - name - product_type - description - price -
+currency - duration_days - status
+
+10.9 product_items - id - product_id - resource_type - resource_id
+Digunakan untuk mendefinisikan game atau koleksi yang diberikan oleh
+suatu paket.
+
+10.10 orders - id - user_id - order_number - subtotal -
+discount_amount - total_amount - currency - status - payment_provider -
+provider_reference - paid_at - created_at - updated_at
+
+10.11 order_items - id - order_id - product_id - quantity - unit_price -
+total_price - metadata_json
+
+10.12 payments - id - order_id - provider - provider_transaction_id -
+payment_method - amount - status - provider_payload_reference -
+paid_at - created_at - updated_at
+
+10.13 subscriptions - id - user_id - product_id -
+provider_subscription_id - status - starts_at - current_period_start -
+current_period_end - cancelled_at - ended_at - created_at - updated_at
+
+10.14 entitlements - id - user_id - resource_type - resource_id -
+source_type - source_id - starts_at - expires_at - status - revoked_at -
+created_at
+
+10.15 game_sessions - id - child_profile_id - game_id -
+game_version_id - session_token_hash - status - started_at - ended_at -
+duration_seconds - client_metadata_json
+
+10.16 game_progress - id - child_profile_id - game_id - current_level -
+highest_level - total_play_count - last_played_at - progress_json -
+updated_at
+
+10.17 game_scores - id - game_session_id - child_profile_id - game_id -
+score - accuracy - completed_levels - result_json - submitted_at
+
+10.18 achievements - id - code - name - description - icon_url -
+criteria_json - status
+
+10.19 child_achievements - id - child_profile_id - achievement_id -
+earned_at - metadata_json
+
+10.20 audit_logs - id - actor_user_id - action - resource_type -
+resource_id - metadata_json - ip_address bila diperlukan dan sesuai
+kebijakan - created_at
+
+10.21 payment_webhook_events - id - provider - event_id -
+payload_reference - processing_status - received_at - processed_at
+Digunakan untuk idempotensi dan audit webhook. Simpan payload secara
+aman, minimalkan data sensitif, dan atur retensi.
+
+10.22 Index dan Constraint Penting - Unique email untuk akun sesuai
+aturan produk. - Unique slug game. - Unique kombinasi game_id dan
+version. - Index child_profile_id dan game_id pada sesi/progres. - Index
+user_id dan status pada order/subscription. - Index resource_type,
+resource_id, status, starts_at, expires_at pada entitlement. - Unique
+provider + event_id pada webhook. - Foreign key dan aturan penghapusan
+yang melindungi transaksi serta audit. - Gunakan soft delete hanya jika
+sesuai kebutuhan; jangan menghapus catatan transaksi yang wajib
+disimpan.
+
+======================================================================
+11. RANCANGAN API
+======================================================================
+
+Semua endpoint menggunakan prefix /api/v1. Nama endpoint berikut adalah
+rancangan awal dan dapat disesuaikan.
+
+11.1 Authentication POST /auth/register POST /auth/login POST
+/auth/logout POST /auth/forgot-password POST /auth/reset-password GET
+/auth/me
+
+11.2 Parent dan Child Profiles GET /parent/profile GET /children POST
+/children GET /children/{childId} PUT /children/{childId} DELETE
+/children/{childId}
+
+11.3 Game Catalog GET /games GET /games/{slug} GET /categories GET
+/categories/{slug}/games GET /games/{gameId}/access
+
+11.4 Game Session POST /games/{gameId}/sessions GET
+/game-sessions/{sessionId} POST /game-sessions/{sessionId}/events POST
+/game-sessions/{sessionId}/complete POST /game-sessions/{sessionId}/exit
+
+11.5 Progress GET /children/{childId}/progress GET
+/children/{childId}/history GET
+/children/{childId}/games/{gameId}/progress GET
+/children/{childId}/achievements
+
+11.6 Products dan Orders GET /products GET /products/{productId} POST
+/orders GET /orders GET /orders/{orderId} POST
+/orders/{orderId}/checkout
+
+11.7 Payment POST /webhooks/payments/{provider} GET
+/payments/{paymentId} Webhook harus diverifikasi berdasarkan dokumentasi
+provider dan diproses idempotent.
+
+11.8 Subscription GET /subscriptions GET /subscriptions/{subscriptionId}
+POST /subscriptions POST /subscriptions/{subscriptionId}/cancel
+
+11.9 Admin GET/POST/PUT/DELETE /admin/games GET/POST/PUT/DELETE
+/admin/categories GET/POST/PUT/DELETE /admin/products
+GET/POST/PUT/DELETE /admin/users GET /admin/orders GET
+/admin/subscriptions GET /admin/reports POST
+/admin/games/{gameId}/publish POST /admin/games/{gameId}/versions
+
+11.10 Standar API - JSON request/response. - HTTP status code sesuai
+makna. - Validasi input di backend. - Pagination untuk daftar. - Filter
+dan sorting yang terkontrol. - Format error konsisten. - API
+versioning. - Rate limiting untuk login, session, dan endpoint
+sensitif. - Authorization per resource. - Dokumentasi OpenAPI/Swagger. -
+Jangan mengembalikan data sensitif yang tidak diperlukan.
+
+======================================================================
+12. KEAMANAN, PRIVASI, DAN PERLINDUNGAN ANAK
+======================================================================
+
+12.1 Keamanan Akun - Password di-hash menggunakan mekanisme Laravel yang
+aman. - Gunakan HTTPS. - Rate limit login dan reset password. -
+Session/cookie dengan konfigurasi Secure, HttpOnly, dan SameSite sesuai
+kebutuhan. - Proteksi CSRF untuk mekanisme berbasis cookie. - Validasi
+authorization pada setiap resource milik parent. - Admin menggunakan
+autentikasi dan kontrol akses yang lebih ketat. - Audit tindakan
+administratif.
+
+12.2 Keamanan Game - Game bundle diperlakukan sebagai konten publik yang
+dapat diperiksa. - Tidak ada secret key atau kredensial backend dalam
+bundle. - Token sesi memiliki scope dan masa berlaku. - Validasi origin
+untuk postMessage. - Terapkan Content Security Policy. - Terapkan CORS
+allowlist. - Batasi file upload berdasarkan MIME, ukuran, dan
+pemeriksaan keamanan. - Versi game yang sudah dipublikasikan tidak boleh
+ditimpa diam-diam; rilis versi baru. - Pisahkan domain game dari domain
+API jika memungkinkan.
+
+12.3 Privasi Anak - Kumpulkan data seminimal mungkin. - Hindari meminta
+nama lengkap, alamat, lokasi presisi, atau informasi sensitif anak jika
+tidak dibutuhkan. - Pertimbangkan penggunaan rentang usia daripada
+tanggal lahir lengkap. - Jelaskan kepada orang tua data apa yang
+disimpan dan untuk tujuan apa. - Sediakan mekanisme penghapusan
+akun/data sesuai kebijakan dan ketentuan hukum. - Batasi akses data anak
+hanya kepada parent yang berwenang dan admin yang membutuhkan. - Jangan
+memasang tracking atau iklan yang tidak sesuai untuk anak. - Tetapkan
+masa retensi data. - Evaluasi kepatuhan terhadap peraturan perlindungan
+data pribadi dan aturan perlindungan anak yang berlaku di wilayah
+operasi.
+
+12.4 Keamanan Pembayaran - Verifikasi webhook. - Idempotensi event. -
+Jangan percaya status dari browser. - Catat perubahan status order dan
+entitlement. - Batasi akses data pembayaran. - Jangan menyimpan data
+kartu pembayaran kecuali memiliki kebutuhan dan kepatuhan yang sesuai;
+gunakan tokenisasi provider.
+
+======================================================================
+13. NON-FUNCTIONAL REQUIREMENTS
+======================================================================
+
+13.1 Performance - Portal menggunakan lazy loading untuk gambar dan
+komponen yang tidak langsung dibutuhkan. - Bundle game dipecah dan aset
+dioptimasi. - Gunakan CDN untuk aset statis. - Gunakan format gambar
+modern seperti WebP/AVIF bila kompatibel. - Audio dikompresi dengan
+kualitas yang memadai. - Hindari memuat seluruh aset game sebelum
+diperlukan. - Tetapkan target performa berdasarkan perangkat uji nyata.
+
+13.2 Compatibility - Versi browser modern yang masih didukung. - Android
+Chrome dan iOS Safari. - Desktop Chrome, Firefox, Edge, dan Safari. -
+Uji touch, mouse, keyboard, audio autoplay policy, dan perubahan
+orientasi.
+
+13.3 Reliability - Game harus memiliki loading, error, dan retry
+state. - Hasil sesi disimpan dengan mekanisme retry yang aman. - Event
+completion tidak boleh menggandakan hasil. - Portal tetap dapat
+menampilkan katalog jika layanan analitik sementara terganggu. - Payment
+dan entitlement harus memiliki rekonsiliasi.
+
+13.4 Scalability - Portal/API dan distribusi bundle game dipisahkan. -
+Distribusi aset menggunakan object storage dan CDN. - Endpoint katalog
+dapat menggunakan cache. - Query progres menggunakan index yang tepat. -
+Proses laporan berat dapat dijalankan melalui queue. - Arsitektur awal
+dapat berupa modular monolith Laravel; microservices tidak diperlukan
+pada MVP.
+
+13.5 Observability - Centralized application logs. - Error tracking. -
+Metrics API latency dan error rate. - Monitoring queue. - Monitoring
+storage/CDN. - Monitoring webhook payment. - Alert untuk error kritis. -
+Hindari mencatat password, token, atau data pribadi anak di log.
+
+======================================================================
+14. ADMINISTRASI GAME DAN CONTENT WORKFLOW
+======================================================================
+
+14.1 Status Game - draft - review - published - archived - disabled
+
+14.2 Alur Publikasi 1. Content Manager membuat metadata game. 2.
+Developer mengunggah bundle dan manifest. 3. Sistem memeriksa struktur,
+ukuran, dan file wajib. 4. Tim melakukan pengujian di staging. 5.
+Reviewer menyetujui game. 6. Admin/role berwenang mempublikasikan versi.
+7. Portal menampilkan game sesuai status. 8. Jika ada masalah, admin
+dapat menonaktifkan versi atau mengembalikan versi sebelumnya.
+
+14.3 Manifest Game Contoh manifest konseptual:
+
+{ “id”: “counting-fruits”, “name”: “Masukkan Tiga Pisang”, “version”:
+“1.0.0”, “engine”: “phaser”, “entry”: “index.html”, “orientation”:
+“landscape”, “minAge”: 3, “maxAge”: 5, “capabilities”: [ “audio”,
+“touch”, “progress-reporting” ] }
+
+Manifest harus divalidasi. Jangan mengizinkan game mendeklarasikan
+permission browser secara bebas tanpa review.
+
+14.4 Versioning - Gunakan semantic versioning jika sesuai. - Setiap
+versi memiliki URL bundle immutable. - Versi lama dapat tetap tersedia
+untuk sesi lama atau rollback. - Catat release notes. - Uji
+kompatibilitas SDK. - Jangan menghapus aset yang masih digunakan sesi
+aktif.
+
+======================================================================
+15. ANALITIK DAN PROGRES PEMBELAJARAN
+======================================================================
+
+15.1 Event Standar - game_viewed - game_started - instruction_replayed -
+level_started - level_completed - hint_used - game_paused -
+game_resumed - game_completed - game_exited - game_error
+
+15.2 Data Sesi - child_profile_id - game_id - game_version_id -
+started_at - ended_at - duration_seconds - completed - score - level -
+accuracy jika relevan - event summary
+
+15.3 Dashboard Orang Tua - Game yang dimainkan. - Total sesi. - Estimasi
+waktu bermain. - Game yang sering dimainkan. - Level atau aktivitas yang
+telah diselesaikan. - Ringkasan pencapaian.
+
+Hindari menyimpulkan kemampuan akademik anak secara berlebihan hanya
+dari skor game. Tampilkan data sebagai ringkasan aktivitas, bukan
+diagnosis atau penilaian formal.
+
+======================================================================
+16. TESTING DAN ACCEPTANCE CRITERIA
+======================================================================
+
+16.1 Functional Testing - Pengguna dapat register dan login. - Parent
+dapat membuat dan mengubah profil anak. - Parent tidak dapat mengakses
+profil milik akun lain. - Katalog menampilkan game berdasarkan status
+publikasi. - Game gratis dapat dimainkan sesuai kebijakan login. - Game
+premium terkunci jika tidak ada entitlement aktif. - Game premium dapat
+dimainkan setelah entitlement valid. - Game dapat dimulai dan
+diselesaikan. - Hasil sesi tersimpan. - Riwayat hanya dapat dilihat
+parent yang berwenang. - Admin dapat membuat, mengubah, dan
+mempublikasikan game. - Pembayaran sukses hanya diproses setelah
+verifikasi server-side. - Webhook duplikat tidak menghasilkan
+entitlement ganda. - Subscription kedaluwarsa menyebabkan akses sesuai
+kebijakan berakhir. - Game yang dinonaktifkan tidak dapat memulai sesi
+baru.
+
+16.2 Game Testing - Semua tombol dapat digunakan dengan touch. - Drag
+and drop dapat digunakan pada perangkat target. - Audio dapat diputar
+setelah interaksi pengguna sesuai kebijakan browser. - Instruksi dapat
+diulang. - Pause/resume berfungsi. - Restart berfungsi. - Game tidak
+terpotong pada viewport. - Orientasi layar ditangani dengan benar. -
+Aset gagal dimuat memiliki pesan/retry. - Sesi tidak tercatat ganda saat
+completion dikirim ulang.
+
+16.3 Security Testing - Uji akses IDOR pada profil anak. - Uji
+manipulasi entitlement dari browser. - Uji token sesi kedaluwarsa. - Uji
+origin postMessage yang tidak diizinkan. - Uji upload file berbahaya. -
+Uji rate limit. - Uji webhook dengan signature tidak valid. - Uji replay
+webhook. - Uji akses admin oleh role non-admin.
+
+16.4 Device Testing Minimal uji pada: - Android smartphone kelas
+menengah. - iPhone/Safari. - Tablet Android/iPad. - Laptop Windows. -
+MacBook/Safari atau Chrome.
+
+======================================================================
+17. ROADMAP DAN PRIORITAS
+======================================================================
+
+PHASE 0 - Discovery dan Design - Finalisasi target usia dan model
+akun. - Validasi model bisnis. - Branding dan design system. - Wireframe
+dan prototype. - Definisi GDD untuk game pertama. - Technical proof of
+concept Phaser.
+
+PHASE 1 - MVP Platform - Setup repository dan CI/CD. - Setup Laravel API
+dan database. - Setup Vue portal. - Register/login. - Parent dan child
+profile. - Katalog dan kategori. - Admin CRUD game. - Game launcher. -
+Free/premium access menggunakan entitlement. - Tiga game awal. -
+Penyimpanan sesi dan progres dasar.
+
+PHASE 2 - Monetization - Product dan package. - Order dan payment
+gateway. - Webhook. - Entitlement dari transaksi. - Pembelian
+individual. - Subscription bulanan/tahunan. - Riwayat transaksi. - Admin
+transaksi dan subscription.
+
+PHASE 3 - Engagement - Achievement. - Favorit. - Rekomendasi game
+sederhana. - Dashboard orang tua. - Statistik penggunaan. - Tambahan
+game.
+
+PHASE 4 - Scale and Optimization - CDN dan optimasi asset pipeline. -
+Game version rollout. - Monitoring dan alerting. - Optimasi database. -
+Load testing. - Perbaikan pengalaman mobile. - Evaluasi PWA bila
+dibutuhkan.
+
+======================================================================
+18. RISIKO DAN MITIGASI
+======================================================================
+
+Risiko: Game berjalan lambat di perangkat anak. Mitigasi: - Optimasi
+ukuran sprite dan audio. - Batasi efek berat. - Uji pada perangkat kelas
+menengah. - Gunakan loading bertahap.
+
+Risiko: Skor dimanipulasi dari browser. Mitigasi: - Anggap skor sebagai
+input client. - Validasi aturan dan rentang. - Jangan kaitkan skor
+client dengan nilai finansial. - Simpan audit event.
+
+Risiko: Bundle game baru merusak portal. Mitigasi: - Game terpisah dari
+bundle portal. - Manifest dan SDK berversi. - Uji di staging. - URL
+versi immutable. - Sediakan rollback.
+
+Risiko: Pembayaran berhasil tetapi akses belum terbuka. Mitigasi: -
+Webhook idempotent. - Retry processing. - Rekonsiliasi transaksi. -
+Dashboard status pembayaran.
+
+Risiko: Anak masuk ke area pembelian. Mitigasi: - Pisahkan area orang
+tua. - Gunakan parental gate/PIN untuk aksi sensitif. - Jangan tampilkan
+form pembayaran pada area anak.
+
+Risiko: Kebocoran data anak. Mitigasi: - Data minimization. -
+Authorization per parent. - Enkripsi saat transit dan penyimpanan yang
+sesuai. - Audit akses. - Retensi dan penghapusan data.
+
+======================================================================
+19. KEPUTUSAN YANG HARUS DIKONFIRMASI
+======================================================================
+
+Sebelum development penuh, pemilik produk perlu memutuskan:
+
+1.  Target usia final: 3-5, 3-8, 6-12, atau rentang lain.
+2.  Akun anak: profil di bawah parent atau akun mandiri.
+3.  Hak akses pembelian: berlaku untuk seluruh profil anak atau satu
+    profil.
+4.  Model bisnis: gratis + beli per game + subscription, atau model
+    lain.
+5.  Pembelian individual bersifat permanen atau berbatas waktu.
+6.  Subscription auto-renewal atau manual renewal.
+7.  Game awal 2D, 3D, atau campuran.
+8.  Jumlah game MVP.
+9.  Bahasa awal dan rencana multi-bahasa.
+10. Apakah game dapat dimainkan tanpa login.
+11. Apakah progres harus sinkron lintas perangkat.
+12. Kebijakan data, privasi, retensi, refund, dan parental consent.
+13. Payment gateway final.
+14. Infrastruktur hosting dan CDN final.
+15. Nama produk, domain, mascot, dan identitas visual.
+
+======================================================================
+20. REKOMENDASI IMPLEMENTASI AKHIR
+======================================================================
+
+Rekomendasi arsitektur untuk memulai:
+
+1.  Gunakan Laravel sebagai backend modular monolith.
+2.  Gunakan Vue 3 + TypeScript untuk portal, area orang tua, dan admin.
+3.  Gunakan Phaser 3 + TypeScript untuk game 2D.
+4.  Setiap game dibangun sebagai bundle HTML5 mandiri.
+5.  Simpan bundle dan aset pada object storage.
+6.  Gunakan CDN untuk distribusi file game.
+7.  Gunakan PostgreSQL sebagai database utama.
+8.  Gunakan Redis untuk cache dan queue sesuai kebutuhan.
+9.  Terapkan entitlement sebagai pusat pemeriksaan akses.
+10. Gunakan payment gateway dengan webhook yang diverifikasi.
+11. Gunakan session token khusus game, berumur pendek, dan terbatas.
+12. Terapkan privacy-by-design karena target pengguna adalah anak.
+13. Mulai dengan tiga game sederhana untuk menguji kualitas gameplay dan
+    integrasi.
+14. Tunda microservices sampai terdapat kebutuhan skala dan batas domain
+    yang nyata.
+
+Prinsip paling penting: PORTAL UTAMA MENGELOLA PENGGUNA, KATALOG, AKSES,
+PEMBAYARAN, DAN PROGRES. GAME HTML5 MENGELOLA PENGALAMAN BERMAIN.
+KEDUANYA TERHUBUNG MELALUI GAME SESSION API DAN GAME SDK YANG
+TERSTANDAR.
+
+Dengan pemisahan tersebut, platform dapat menambah game baru tanpa harus
+mengubah atau melakukan deployment ulang seluruh aplikasi utama.
+
+======================================================================
+AKHIR DOKUMEN
+======================================================================
