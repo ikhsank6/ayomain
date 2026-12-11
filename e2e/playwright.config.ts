@@ -21,6 +21,6 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /(?:garden|joystick)\.spec\.ts/ },
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /(?:garden|guest|joystick)\.spec\.ts/ },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /(?:garden|guest|joystick|tractor)\.spec\.ts/ },
   ],
 })

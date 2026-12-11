@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Droplets, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, ShoppingBasket, Sprout, UsersRound, X } from 'lucide-vue-next'
+import { Droplets, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, ShoppingBasket, Sprout, Tractor, UsersRound, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import WorldJoystick from '../components/WorldJoystick.vue'
 import WorldMinimap from '../components/WorldMinimap.vue'
-import { places, type Place } from '../lib/world/places'
-import { crops, gardenEntrance, plantStage, plotPlant, type Crop, type GardenAction, type GardenPlot, type GardenTool } from '../lib/world/garden'
+import { places, tractorHome, tractorReach, type Place } from '../lib/world/places'
+import { crops, cropTypes, gardenEntrance, isNearOrchard, orchardEntrance, orchardParking, plantStage, plotPlant, type Crop, type GardenAction, type GardenPlot, type GardenTool } from '../lib/world/garden'
 import type { AvatarPose, WorldPoint } from '../lib/world/minimap'
 import { useGarden } from '../lib/world/use-garden'
 import type { Marker, WorldControls } from '../lib/world/scene'
@@ -19,6 +19,9 @@ const markers = shallowRef<Marker[]>([])
 const avatarMarker = shallowRef<Marker>()
 const avatarPose = shallowRef<AvatarPose>({ x: -0.55, z: 4.6, heading: 0 })
 const gardenMarker = shallowRef<Marker>()
+const orchardMarker = shallowRef<Marker>()
+const tractorMarker = shallowRef<Marker>()
+const tractorPosition = shallowRef<WorldPoint>(tractorHome)
 const nearby = shallowRef<Place>()
 const nearbyPlot = ref<GardenPlot>()
 const targetLocationId = ref<string>()
@@ -36,16 +39,20 @@ const { garden, temporary, act } = useGarden(() =>
 )
 const plant = computed(() => nearbyPlot.value === undefined ? undefined : plotPlant(garden.value, nearbyPlot.value))
 const stage = computed(() => plantStage(plant.value))
-const basketCount = computed(() => garden.value.basket.tomato + garden.value.basket.carrot)
-const nearbyLocationId = computed(() => nearby.value?.slug ?? (nearbyPlot.value !== undefined ? 'garden' : undefined))
-const cropChoices = Object.keys(crops) as Crop[]
+const basketItems = computed(() => cropTypes.filter(crop => garden.value.basket[crop] > 0))
+const driving = computed(() => avatarPose.value.driving === true)
+const tractorNearby = computed(() => !driving.value &&
+  Math.hypot(avatarPose.value.x - tractorPosition.value.x, avatarPose.value.z - tractorPosition.value.z) <= tractorReach)
+const orchardNearby = computed(() => isNearOrchard(avatarPose.value.x, avatarPose.value.z))
+const nearbyLocationId = computed(() => nearby.value?.slug ?? (orchardNearby.value ? 'orchard'
+  : tractorNearby.value ? 'tractor' : nearbyPlot.value !== undefined ? 'garden' : undefined))
 const tools = [
   { id: 'hoe', label: 'Cangkul', choose: 'Pilih cangkul', icon: Shovel, hint: 'Ketuk rumput bergaris untuk membuka petak.' },
   { id: 'seed', label: 'Bibit', choose: 'Pilih bibit', icon: Sprout, hint: 'Ketuk tanah yang sudah dicangkul untuk menanam.' },
   { id: 'water', label: 'Siram', choose: 'Pilih penyiram', icon: Droplets, hint: 'Ketuk petak berisi bibit untuk menyiram.' },
   { id: 'harvest', label: 'Panen', choose: 'Pilih keranjang panen', icon: ShoppingBasket, hint: 'Ketuk tanaman yang sudah matang untuk memanen.' },
 ] as const
-const toolbarVisible = computed(() => !mapOpen.value && (tool.value || nearbyPlot.value !== undefined ||
+const toolbarVisible = computed(() => !mapOpen.value && !driving.value && (tool.value || orchardNearby.value || nearbyPlot.value !== undefined ||
   (avatarPose.value.x > 1 && avatarPose.value.x < 10.5 && avatarPose.value.z > 5 && avatarPose.value.z < 13)))
 const toolHint = computed(() => tools.find(item => item.id === tool.value)?.hint)
 const plotAction = computed(() => {
@@ -91,6 +98,11 @@ onMounted(async () => {
         if (!pose.target) targetLocationId.value = undefined
       },
       gardenMarker: marker => { gardenMarker.value = marker },
+      orchardMarker: marker => { orchardMarker.value = marker },
+      tractorMarker: (marker, point) => {
+        tractorMarker.value = marker
+        if (point.x !== tractorPosition.value.x || point.z !== tractorPosition.value.z) tractorPosition.value = point
+      },
       nearbyPlot: index => { nearbyPlot.value = index },
       usePlot,
       nearby: place => { nearby.value = place },
@@ -133,13 +145,19 @@ function steer(x: number, y: number) {
 
 function navigateTo(point: WorldPoint, locationId?: string) {
   if (mapOpen.value) toggleMap()
-  if (locationId && locationId !== 'garden') equipTool()
+  if (locationId && locationId !== 'garden' && locationId !== 'orchard') equipTool()
   targetLocationId.value = locationId
-  world?.walkTo(point.x, point.z)
+  if (locationId === 'tractor') world?.visitTractor()
+  else if (locationId === 'orchard' && driving.value) world?.walkTo(orchardParking.x, orchardParking.z)
+  else world?.walkTo(point.x, point.z)
 }
 
 function visitGarden() {
   navigateTo(gardenEntrance, 'garden')
+}
+
+function visitTractor() {
+  navigateTo(tractorPosition.value, 'tractor')
 }
 
 function visitMarket() {
@@ -182,7 +200,7 @@ function chooseTool(next: GardenTool) {
 }
 
 function usePlot(plot = nearbyPlot.value) {
-  if (plot === undefined || savingGarden.value || seedsOpen.value || mapOpen.value) return
+  if (plot === undefined || savingGarden.value || seedsOpen.value || mapOpen.value || driving.value) return
   const current = plotPlant(garden.value, plot)
   const phase = plantStage(current)
   if (phase === 'grass' && typeof plot === 'string' && tool.value === 'hoe') {
@@ -237,6 +255,10 @@ function isVisible(point?: Marker) {
     <button v-if="state === 'ready' && !isVisible(gardenMarker)" class="world-hud-button world-garden-toggle" aria-label="Ke kebun" type="button" @click="visitGarden">
       <Sprout :size="21" aria-hidden="true" />
     </button>
+    <button v-if="state === 'ready' && !driving && !tractorNearby && !isVisible(tractorMarker)" class="world-hud-button world-tractor-toggle"
+      :class="{ 'world-tractor-toggle--beside-garden': !isVisible(gardenMarker) }" aria-label="Ke traktor" type="button" @click="visitTractor">
+      <Tractor :size="22" aria-hidden="true" />
+    </button>
     <button class="world-hud-button world-menu-toggle" type="button" aria-label="Buka menu game" aria-haspopup="dialog" @click="openMenu">
       <Menu :size="22" aria-hidden="true" />
     </button>
@@ -244,7 +266,7 @@ function isVisible(point?: Marker) {
     <template v-if="state === 'ready'">
       <nav class="world-pins" aria-label="Tempat bermain di dunia">
         <RouterLink
-          v-for="(place, index) in places" v-show="isVisible(markers[index])" :key="place.slug"
+          v-for="(place, index) in places" v-show="!driving && isVisible(markers[index])" :key="place.slug"
           :to="gameRoute(place)" :aria-label="'Mainkan ' + place.game.title"
           class="world-pin" :class="['world-pin--' + place.color, { 'world-pin--near': nearby === place }]"
           :style="{ left: 'clamp(56px, ' + markers[index]?.x + '%, calc(100% - 56px))', top: markers[index]?.y + '%' }"
@@ -257,12 +279,22 @@ function isVisible(point?: Marker) {
           <span class="world-pin-icon" aria-hidden="true">🌱</span>
           Kebun
         </button>
+        <button v-if="orchardMarker && isVisible(orchardMarker)" class="world-pin world-pin--garden" aria-label="Ke kebun sawit" type="button"
+          @click="navigateTo(orchardEntrance, 'orchard')"
+          :style="{ left: 'clamp(76px, ' + orchardMarker.x + '%, calc(100% - 76px))', top: orchardMarker.y + '%' }">
+          <span class="world-pin-icon" aria-hidden="true">🌴</span> Kebun Sawit
+        </button>
+        <button v-if="!driving && !tractorNearby && tractorMarker && isVisible(tractorMarker)" class="world-pin world-pin--tractor" aria-label="Ke traktor" type="button"
+          @click="visitTractor" :style="{ left: 'clamp(56px, ' + tractorMarker.x + '%, calc(100% - 56px))', top: tractorMarker.y + '%' }">
+          <span class="world-pin-icon" aria-hidden="true">🚜</span> Traktor
+        </button>
       </nav>
 
       <span v-if="mapOpen && avatarMarker" class="world-avatar" :style="{ left: avatarMarker.x + '%', top: avatarMarker.y + '%' }" aria-hidden="true">Kamu</span>
 
       <WorldMinimap
         :pose="avatarPose"
+        :tractor-position="tractorPosition"
         :nearby-id="nearbyLocationId"
         :target-id="targetLocationId"
         :disabled="menuOpen || seedsOpen"
@@ -287,15 +319,17 @@ function isVisible(point?: Marker) {
         </div>
       </div>
 
-      <div v-if="basketCount" class="world-harvest" aria-label="Keranjang panen">
-        <span v-if="garden.basket.tomato">🍅 {{ garden.basket.tomato }}</span>
-        <span v-if="garden.basket.carrot">🥕 {{ garden.basket.carrot }}</span>
+      <div v-if="basketItems.length" class="world-harvest" aria-label="Keranjang panen">
+        <span v-for="crop in basketItems" :key="crop">{{ crops[crop].icon }} {{ garden.basket[crop] }}</span>
         <button v-if="nearby !== market" type="button" @click="visitMarket">Bawa ke Lapak Buah</button>
       </div>
       <p v-if="gardenNotice" class="world-garden-notice" role="status">{{ gardenNotice }}</p>
 
-      <div v-if="nearby || (nearbyPlot !== undefined && !mapOpen)" class="world-actions" :class="{ 'world-actions--farming': toolbarVisible }">
-        <button v-if="nearby?.slug === 'counting-fruits' && basketCount" type="button" class="world-enter world-garden-action" :disabled="savingGarden"
+      <div v-if="driving || tractorNearby || nearby || (nearbyPlot !== undefined && !mapOpen)" class="world-actions" :class="{ 'world-actions--farming': toolbarVisible }">
+        <button v-if="driving || tractorNearby" type="button" class="world-enter world-tractor-action" aria-keyshortcuts="E" @click="world?.toggleTractor()">
+          <Tractor :size="21" aria-hidden="true" /> {{ driving ? 'Turun dari traktor' : 'Naik traktor' }} <kbd aria-hidden="true">E</kbd>
+        </button>
+        <button v-if="nearby?.slug === 'counting-fruits' && basketItems.length" type="button" class="world-enter world-garden-action" :disabled="savingGarden"
           @click="changeGarden({ type: 'deliver' }, 'Hasil panen dipajang di Lapak Buah!')">
           Taruh hasil panen
         </button>
@@ -341,7 +375,7 @@ function isVisible(point?: Marker) {
         <button type="button" class="world-hud-button" aria-label="Tutup pilihan benih" @click="seedPicker?.close()"><X :size="19" aria-hidden="true" /></button>
       </div>
       <div class="world-seeds">
-        <button v-for="crop in cropChoices" :key="crop" type="button" :autofocus="crop === (selectedCrop ?? 'tomato')" :disabled="savingGarden" @click="pickSeed(crop)">
+        <button v-for="crop in cropTypes" :key="crop" type="button" :autofocus="crop === (selectedCrop ?? 'tomato')" :disabled="savingGarden" @click="pickSeed(crop)">
           <span aria-hidden="true">{{ crops[crop].icon }}</span>
           {{ crops[crop].name }}
         </button>

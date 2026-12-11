@@ -13,7 +13,7 @@ test('games play bundled Indonesian narration and replay it offline', async ({ p
     }
   })
 
-  for (const slug of ['alphabet-learning', 'animal-matching', 'counting-fruits']) {
+  for (const slug of ['alphabet-learning', 'animal-matching', 'counting-fruits', 'hijaiyah-learning']) {
     await page.goto(`main/${slug}`)
     const game = page.frameLocator('iframe')
     const root = game.locator('html')

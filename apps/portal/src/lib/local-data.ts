@@ -1,7 +1,7 @@
 import type { Child, GameResult } from '@platform/shared-types'
 import { avatars } from './strings'
 import { findGame } from './games'
-import { newGarden, type Garden } from './world/garden'
+import { newGarden, restoreGarden, type Garden, type StoredGarden } from './world/garden'
 
 export const localDataKey = 'ayomain.local.v1'
 interface Session {
@@ -18,7 +18,7 @@ interface LocalData {
   children: Child[]
   activeChildId: string | null
   sessions: Session[]
-  gardens?: Record<string, Garden>
+  gardens?: Record<string, StoredGarden>
 }
 
 export class LocalError extends Error {}
@@ -48,7 +48,7 @@ async function update(change: (data: LocalData) => void | false): Promise<void> 
 }
 
 export function getGarden(profileId: string | null) {
-  return read().gardens?.[profileId ?? 'guest'] ?? newGarden()
+  return restoreGarden(read().gardens?.[profileId ?? 'guest'])
 }
 
 export async function updateGarden(profileId: string | null, change: (garden: Garden) => boolean) {
@@ -57,7 +57,7 @@ export async function updateGarden(profileId: string | null, change: (garden: Ga
   let changed = false
   await update(data => {
     if (profileId && !data.children.some(child => child.id === profileId)) throw new LocalError('Profil ini sudah dihapus.')
-    garden = data.gardens?.[owner] ?? garden
+    garden = restoreGarden(data.gardens?.[owner])
     changed = change(garden)
     if (!changed) return false
     data.gardens ??= {}

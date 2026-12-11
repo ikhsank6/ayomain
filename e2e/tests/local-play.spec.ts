@@ -89,3 +89,31 @@ test('animal game lets players greet the animals before finishing', async ({ pag
   await game.getByRole('button', { name: 'Selesai', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Hebat, kamu berhasil!' })).toBeVisible()
 })
+
+test('hijaiyah garden rotates challenge modes and lights all six star lanterns', async ({ page }) => {
+  await page.goto('/main/hijaiyah-learning')
+  const game = page.frameLocator('iframe')
+  await game.getByRole('button', { name: 'Mulai', exact: true }).click()
+  const progress = game.getByRole('progressbar', { name: 'Ronde selesai' })
+  const heading = game.locator('.board h2')
+  const buttons = game.locator('.actions button')
+  const modes = [/^Pilih huruf /, /^Tebak bayangan huruf /, /^Mana huruf untuk /]
+
+  for (let level = 1; level <= 6; level++) {
+    await expect(heading).toHaveText(modes[(level - 1) % modes.length])
+    await expect(buttons).toHaveCount(level <= 2 ? 2 : level <= 4 ? 3 : 4)
+    const labels = await buttons.evaluateAll(list => list.map(button => button.getAttribute('aria-label')!))
+    for (const label of labels) {
+      await game.getByRole('button', { name: label, exact: true }).press('Enter')
+      if (await progress.getAttribute('aria-valuenow') === String(level)) break
+    }
+    await expect(progress).toHaveAttribute('aria-valuenow', String(level))
+  }
+
+  await expect(game.getByRole('heading', { name: 'Semua lentera bintang menyala!' })).toBeVisible()
+  const lanterns = game.locator('.actions button')
+  await expect(lanterns).toHaveCount(6)
+  await lanterns.first().press('Enter')
+  await game.getByRole('button', { name: 'Selesai', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Hebat, kamu berhasil!' })).toBeVisible()
+})

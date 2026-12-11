@@ -2,6 +2,7 @@ import type { Category, Game, Orientation, Paginated } from '@platform/shared-ty
 import counting from '../../../../games/counting-fruits/public/manifest.json'
 import animals from '../../../../games/animal-matching/public/manifest.json'
 import alphabet from '../../../../games/alphabet-learning/public/manifest.json'
+import hijaiyah from '../../../../games/hijaiyah-learning/public/manifest.json'
 
 const categoryList: Omit<Category, 'games_count'>[] = [
   { id: 1, slug: 'matematika', name: 'Matematika' },
@@ -52,6 +53,13 @@ const games = [
     description: 'Muat huruf dan barang ke kereta sambil mengenal kata sehari-hari.',
     learning_objectives: 'Mengenali bentuk huruf kapital dan bunyi awal kata.',
     how_to_play: 'Perhatikan huruf di peti gerbong. Ketuk balok dengan huruf yang sama untuk membuka kejutan di dalam peti.',
+    estimated_minutes: 5,
+  }),
+  game(hijaiyah as Manifest, {
+    category: categoryList[1],
+    description: 'Nyalakan enam lentera bintang di taman sambil mengenal huruf Hijaiyah.',
+    learning_objectives: 'Mengenali bentuk, titik, dan bunyi huruf Hijaiyah beserta kosakata awalnya.',
+    how_to_play: 'Perhatikan petunjuk di lentera taman, lalu ketuk batu huruf Hijaiyah yang sesuai.',
     estimated_minutes: 5,
   }),
 ]

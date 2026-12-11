@@ -49,7 +49,7 @@ test('minimap displays all locations and navigates the player there', async ({ p
   await page.goto('/')
   const minimap = page.getByRole('navigation', { name: 'Peta lokasi' })
   await expect(minimap).toBeVisible()
-  for (const name of ['Lapak Buah', 'Peternakan', 'Stasiun Huruf', 'Kebun']) {
+  for (const name of ['Lapak Buah', 'Peternakan', 'Stasiun Huruf', 'Taman Hijaiyah', 'Kebun']) {
     await expect(minimap.getByRole('button', { name, exact: true })).toBeVisible()
   }
 

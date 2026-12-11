@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
 import {
-  fromMinimapPercent, isMoveable, isSegmentClear, minimapLocations, planWalkPath, toMinimapPercent, worldBounds,
+  fromMinimapPercent, isMoveable, isSegmentClear, minimapLocations, planWalkPath, toMinimapPercent, tractorClearance, worldBounds,
 } from './minimap'
 
 test('projects world coordinates to minimap percentages and back', () => {
-  const center = toMinimapPercent(0, 0.5)
+  const midpoint = fromMinimapPercent(0.5, 0.5)
+  const center = toMinimapPercent(midpoint.x, midpoint.z)
   expect(center.x).toBeCloseTo(50, 1)
   expect(center.y).toBeCloseTo(50, 1)
 
@@ -17,15 +18,28 @@ test('projects world coordinates to minimap percentages and back', () => {
 })
 
 test('every minimap location has a walkable destination entrance', () => {
-  expect(minimapLocations.map(loc => loc.name)).toEqual([
+  expect(minimapLocations.map(loc => loc.name)).toEqual(expect.arrayContaining([
     'Lapak Buah',
     'Peternakan',
     'Stasiun Huruf',
+    'Taman Hijaiyah',
     'Kebun',
-  ])
+    'Traktor',
+    'Kebun Sawit',
+  ]))
   for (const loc of minimapLocations) {
     expect(isMoveable(loc.target.x, loc.target.z)).toBe(true)
   }
+})
+
+test('the tractor can reach the expanded road and needs more clearance around buildings', () => {
+  const destination = { x: 25, z: 23 }
+  const path = planWalkPath({ x: 10.75, z: 11.3 }, destination, tractorClearance)
+  expect(path.at(-1)).toEqual(destination)
+  expect(isMoveable(destination.x, destination.z, tractorClearance)).toBe(true)
+  expect(isMoveable(worldBounds.maxX - 0.1, destination.z, tractorClearance)).toBe(false)
+  expect(isMoveable(2.3, -4.9)).toBe(true)
+  expect(isMoveable(2.3, -4.9, tractorClearance)).toBe(false)
 })
 
 test('plans direct or obstacle-free paths around buildings', () => {

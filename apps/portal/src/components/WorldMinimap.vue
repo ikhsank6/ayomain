@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { MapPin } from 'lucide-vue-next'
+import { orchardField } from '../lib/world/garden'
 import {
   fromMinimapPercent, isMoveable, minimapBeds, minimapBuildings, minimapLocations, minimapRoads,
-  planWalkPath, toMinimapPercent, type AvatarPose, type WorldPoint,
+  planWalkPath, toMinimapPercent, tractorClearance, worldBounds, worldDepth, worldWidth, type AvatarPose, type WorldPoint,
 } from '../lib/world/minimap'
 
 const props = defineProps<{
   pose: AvatarPose
+  tractorPosition: WorldPoint
   nearbyId?: string
   targetId?: string
   disabled?: boolean
@@ -18,12 +20,19 @@ const emit = defineEmits<{
 }>()
 
 const surface = ref<HTMLDivElement>()
+const viewBox = `${worldBounds.minX} ${worldBounds.minZ} ${worldWidth} ${worldDepth}`
+const clearance = computed(() => props.pose.driving ? tractorClearance : 0)
+const locations = computed(() => minimapLocations.filter(loc => !props.pose.driving || loc.id !== 'tractor').map(loc => {
+  if (loc.id !== 'tractor') return loc
+  const { x, z } = props.tractorPosition
+  return { ...loc, target: props.tractorPosition, pos: toMinimapPercent(x, z) }
+}))
 const playerPos = computed(() => toMinimapPercent(props.pose.x, props.pose.z))
 const activeLocation = computed(() => minimapLocations.find(loc => loc.id === props.nearbyId))
 const targetLocation = computed(() => minimapLocations.find(loc => loc.id === props.targetId))
 const routePoints = computed(() => {
   if (!props.pose.target) return ''
-  const points = planWalkPath({ x: props.pose.x, z: props.pose.z }, props.pose.target)
+  const points = planWalkPath({ x: props.pose.x, z: props.pose.z }, props.pose.target, clearance.value)
   return [{ x: props.pose.x, z: props.pose.z }, ...points].map(point => `${point.x},${point.z}`).join(' ')
 })
 
@@ -35,7 +44,7 @@ function onCanvasClick(event: MouseEvent) {
     (event.clientX - bounds.left) / bounds.width,
     (event.clientY - bounds.top) / bounds.height,
   )
-  if (isMoveable(point.x, point.z)) emit('navigate', point)
+  if (isMoveable(point.x, point.z, clearance.value)) emit('navigate', point)
 }
 </script>
 
@@ -49,9 +58,10 @@ function onCanvasClick(event: MouseEvent) {
     </div>
 
     <div ref="surface" class="minimap-surface" @click="onCanvasClick">
-      <svg class="minimap-svg" viewBox="-19 -12 38 25" preserveAspectRatio="none" aria-hidden="true">
-        <rect x="-19" y="-12" width="38" height="25" fill="#7ec266" />
-        <ellipse cx="0" cy="0.5" rx="15.5" ry="9.8" fill="#93cf70" />
+      <svg class="minimap-svg" :viewBox="viewBox" preserveAspectRatio="none" aria-hidden="true">
+        <rect :x="worldBounds.minX" :y="worldBounds.minZ" :width="worldWidth" :height="worldDepth" fill="#7ec266" />
+        <ellipse cx="3" cy="5" rx="23" ry="16.5" fill="#93cf70" />
+        <rect :x="orchardField.x" :y="orchardField.z" :width="orchardField.width" :height="orchardField.depth" rx="0.6" fill="#7eaa56" />
 
         <path
           v-for="(road, index) in minimapRoads"
@@ -113,7 +123,7 @@ function onCanvasClick(event: MouseEvent) {
       </svg>
 
       <button
-        v-for="loc in minimapLocations"
+        v-for="loc in locations"
         :key="loc.id"
         type="button"
         class="minimap-pin"
@@ -175,7 +185,7 @@ function onCanvasClick(event: MouseEvent) {
 .minimap-surface {
   position: relative;
   width: 100%;
-  aspect-ratio: 38 / 25;
+  aspect-ratio: 56 / 42;
   overflow: hidden;
   border: 1px solid #d4ecc159;
   border-radius: 10px;
@@ -192,6 +202,7 @@ function onCanvasClick(event: MouseEvent) {
 .minimap-building--orange { fill: #f28b52; opacity: 0.7; }
 .minimap-building--green { fill: #da6851; opacity: 0.7; }
 .minimap-building--purple { fill: #8273bc; opacity: 0.7; }
+.minimap-building--teal { fill: #2c9c94; opacity: 0.72; }
 
 .minimap-pin {
   --pin-fill: #643e2b;
@@ -211,7 +222,9 @@ function onCanvasClick(event: MouseEvent) {
 
 .minimap-pin--green { --pin-fill: #315937; --pin-accent: #bbe497; }
 .minimap-pin--purple { --pin-fill: #4f436f; --pin-accent: #ddc2f1; }
+.minimap-pin--teal { --pin-fill: #245c5d; --pin-accent: #9ae5dc; }
 .minimap-pin--garden { --pin-fill: #385f37; --pin-accent: #f7dc8c; }
+.minimap-pin--tractor { --pin-fill: #744b2e; --pin-accent: #ffca78; }
 
 .minimap-pin-dot {
   display: grid;

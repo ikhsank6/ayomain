@@ -53,9 +53,11 @@
 .world-hud-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #153b31; }
 .world-hud-button:focus-visible, .world-pin:focus-visible, .world-enter:focus-visible { outline-color: #fff1ae; }
 .world-hud-button[aria-pressed="true"] { background: #f8e8af; border-color: #8e793e; color: #2a543f; }
-.world-map-toggle, .world-menu-toggle, .world-garden-toggle { position: absolute; z-index: 3; top: var(--hud-top); }
+.world-map-toggle, .world-menu-toggle, .world-garden-toggle, .world-tractor-toggle { position: absolute; z-index: 3; top: var(--hud-top); }
 .world-map-toggle { left: var(--hud-left); }
 .world-garden-toggle { left: calc(var(--hud-left) + 54px); }
+.world-tractor-toggle { left: calc(var(--hud-left) + 54px); }
+.world-tractor-toggle--beside-garden { left: calc(var(--hud-left) + 108px); }
 .world-menu-toggle { right: var(--hud-right); }
 
 .world-pin {
@@ -81,7 +83,9 @@
 }
 .world-pin--green { --pin-fill: #315937; --pin-accent: #bbe497; --pin-shadow: #233d29; }
 .world-pin--purple { --pin-fill: #4f436f; --pin-accent: #ddc2f1; --pin-shadow: #332a50; }
+.world-pin--teal { --pin-fill: #245c5d; --pin-accent: #9ae5dc; --pin-shadow: #173d3e; }
 .world-pin--garden { --pin-fill: #385f37; --pin-accent: #f7dc8c; --pin-shadow: #29452a; }
+.world-pin--tractor { --pin-fill: #744b2e; --pin-accent: #ffca78; --pin-shadow: #472c1f; }
 .world-pin::after {
   position: absolute;
   top: calc(100% - 3px);
@@ -168,6 +172,8 @@
   font-weight: 800;
 }
 .world-garden-action { background: #456e38; color: #fff8dc; }
+.world-tractor-action { border-color: #ffca78; background: #75472b; color: #fff8dc; }
+.world-tractor-action:hover { background: #8b5836; }
 .world-harvest { position: absolute; z-index: 2; right: var(--hud-right); top: calc(var(--hud-top) + 54px); text-align: right; }
 .world-harvest span + span { margin-left: 8px; }
 .world-harvest button { display: block; min-height: 31px; margin-top: 2px; font-size: .72rem; text-decoration: underline; text-underline-offset: 2px; }
@@ -248,10 +254,10 @@
   position: absolute;
   inset: 12% 7% 8%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  gap: clamp(9px, 3vw, 40px);
-  max-width: 72rem;
+  gap: clamp(9px, 2.4vw, 28px);
+  max-width: 78rem;
   margin-inline: auto;
 }
 .world-fallback a {
@@ -297,7 +303,7 @@
   font-weight: 750;
 }
 .world-menu-actions > :hover { background: #edf2d3; }
-.world-seeds { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.world-seeds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .world-seeds button {
   display: grid;
   justify-items: center;
@@ -315,7 +321,7 @@
   .world-pin { min-height: 31px; border-radius: 7px; padding: 3px 6px 3px 4px; gap: 4px; font-size: .7rem; }
   .world-pin-icon { width: 22px; height: 22px; font-size: .89rem; }
   .world-pin--green { transform: translate(-50%, -138%); }
-  .world-fallback { inset: 9% 6% 5%; gap: 7px; }
+  .world-fallback { inset: 11% 6% 6%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: center; }
   .world-fallback a { border-width: 3px; }
   .world-fallback a > span { min-height: 36px; padding: 5px 3px; }
   .world-fallback a svg { width: 12px; }

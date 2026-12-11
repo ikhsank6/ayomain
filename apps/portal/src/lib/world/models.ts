@@ -5,10 +5,11 @@ import {
 } from 'three'
 import { makeAnimal } from '../../../../../games/animal-matching/src/models'
 import { makeFruitModels } from '../../../../../games/counting-fruits/src/models'
-import { places } from './places'
-import { isGardenGround } from './garden'
+import { places, tractorHome } from './places'
+import { isGardenGround, orchardEntrance, orchardField } from './garden'
 import { createGardenModels } from './garden-models'
-import { isInWorld } from './minimap'
+import { isInWorld, worldBounds } from './minimap'
+import { createTractor } from './tractor-model'
 
 export { isInWorld }
 
@@ -28,7 +29,8 @@ function random(seed: number) {
 }
 
 function terrainHeight(x: number, z: number) {
-  const skirt = Math.min(1, Math.max(0, (Math.max(Math.abs(x) - 20, Math.abs(z) - 14)) / 10))
+  const distance = Math.max(worldBounds.minX - x, x - worldBounds.maxX, worldBounds.minZ - z, z - worldBounds.maxZ)
+  const skirt = Math.min(1, Math.max(0, (distance - 1.7) / 10))
   return skirt * (2.35 + Math.sin(x * 0.22) * 0.95 + Math.cos(z * 0.39) * 0.85)
 }
 
@@ -132,16 +134,26 @@ export function createWorld() {
   }
 
   ribbon([[-24, 0.3], [-17, 0.05], [-12, 1.4], [-7.6, 1.55], [-6.25, 2.05], [-4, 2.7], [-1.3, 2], [0.8, 1.75], [3.8, 2.7], [6.55, 2.8], [8.6, 2.7], [13.7, 4.65], [19, 5.8], [24, 5.2]], colors.path, 0.82, 0.018)
-  ribbon([[0.5, -2.65], [0.65, -1.6], [0.8, -0.2], [0.8, 2.05], [0.15, 4.4], [-0.3, 6.7], [0.65, 9.1], [2.4, 11.9], [2.3, 17], [3.7, 23], [2.8, 33]], colors.path, 0.84, 0.019)
+  ribbon([[0.5, -2.65], [0.65, -1.6], [0.8, -0.2], [0.8, 2.05], [0.15, 4.4], [-0.3, 6.7], [0.65, 9.1], [2.4, 11.9], [2.3, 17], [3.7, 23], [6.5, 24], [11.45, 23.75]], colors.path, 0.84, 0.019)
   ribbon([[-10.65, 1.4], [-10.2, -1.75], [-8.35, -5.2], [-5.6, -7.3], [-2.65, -8.2], [2.95, -8.75], [6.6, -7.3], [9.15, -5.65], [11.9, -4.25]], 0xe5cb84, 0.56, 0.02)
   pad(world, colors.path, 0.83, 1.92, 1.38, 1.0, 0.022)
   ribbon([[-0.24, 6.95], [1.24, 7.07], [3.5, 7.13], [6.0, 7.03], [8.9, 6.98]], 0xe5c88c, 0.4, 0.021)
+  ribbon([[8.6, 6.99], [10.4, 7.25], [11.48, 8.65], [11.45, 12.6], [11.4, 20.2], [11.85, 22.95], [14.25, 23.8], [20.8, 23.8], [23.7, 23.25], [25, 21.1], [24.75, 15.2], [24.6, 10.75], [22.6, 8.8], [19.95, 8.2], [18.15, 5.6]], 0xe5c88c, 0.83, 0.019)
+  ribbon([[11.4, 17.25], [14.0, 17.25], [19.85, 17.25], [24.8, 17.25]], 0xe5c88c, 0.45, 0.019)
+  ribbon([[0.65, 9.1], [-1.5, 12.2], [-4.2, 13.8], [-6.5, 14.6]], colors.path, 0.72, 0.019)
+  pad(world, 0xd5c68a, tractorHome.x, tractorHome.z, 1.36, 1.52, 0.022)
+  box(world, 0x8eba60, orchardField.x + orchardField.width / 2, -0.014, orchardField.z + orchardField.depth / 2, orchardField.width, 0.04, orchardField.depth)
+  for (const x of [13, 15, 17, 19, 21]) {
+    box(world, 0x95bf64, x, 0.007, 17, 1.05, 0.002, 10.9).castShadow = false
+  }
   const garden = createGardenModels()
+  const tractor = createTractor()
   world.add(garden.root)
+  world.add(tractor.root)
   const entranceRing = new RingGeometry(0.6, 0.77, 40).rotateX(-Math.PI / 2)
   const entrances = places.map(({ entrance: [x, z] }, index) => {
     const material = new MeshBasicMaterial({
-      color: [0xe47c37, 0x488e56, 0x8b68c6][index], transparent: true, opacity: 0.75, depthWrite: false,
+      color: [0xe47c37, 0x488e56, 0x8b68c6, 0x2c9c94][index], transparent: true, opacity: 0.75, depthWrite: false,
     })
     const ring = new Mesh(entranceRing, material)
     ring.position.set(x, 0.035, z)
@@ -185,8 +197,18 @@ export function createWorld() {
     [-16.2, -6, 1.38, 2], [-13,-7.7, 1.05, 2], [-8.9, -8.9, 1.35, 2], [-5.6, -9.45, 1.62, 2],
     [-2.7, -10.1, 1.23, 0], [0.4,-9.95, 1.42, 2], [3.7,-10.5, 1.2, 0], [6.4,-9.35, 1.3, 2],
     [10.2,-8.3, 1.39, 2], [12.8,-6.9, 1.12, 0], [15.1,-5.1, 1.3, 2], [16.1,0.4, 1.14, 2],
-    [15.4,7.3, 1.34, 0], [12.5,7.9, 1.09, 2], [9.8,8.6, 1.05, 2], [11.1,9.6, 1.32, 0],
+    [15.4,7.3, 1.34, 0], [12.65,7.7, 1.09, 2], [9.8,8.6, 1.05, 2], [11.35,9.1, 1.1, 0],
     [-3.1,8.95, 1.16, 1], [-5.6,8.1, 1.05, 0], [-8.8,9.85, 1.25, 2], [-14.45,8.65, 1.1, 2],
+  ]) tree(x, z, scale, style)
+
+  for (const [x, z, scale, style] of [
+    [-21, -10, 1.48, 2], [-23, -4.3, 1.44, 0], [-22, 5.7, 1.3, 1], [-20.8, 11.6, 1.5, 2],
+    [-19.7, 17.6, 1.44, 0], [-13.2, 16.3, 1.2, 1], [-9.8, 21.2, 1.36, 1], [-6.5, 22.8, 1.24, 2],
+    [-2.3, 18.8, 1.4, 2], [5.8, 19.5, 1.38, 0], [8.5, 22.2, 1.27, 1], [7.65, 15, 1.35, 0],
+    [16.8, 25.5, 1.23, 2], [21.7, 25.2, 1.46, 1], [26.4, 24.1, 1.37, 0], [28.2, 19.8, 1.53, 2],
+    [27.4, 13.2, 1.26, 1], [28.4, 4.7, 1.43, 0], [26.2, 2.2, 1.5, 2], [24.1, -2.4, 1.34, 2],
+    [20.85, 4.7, 1.2, 1], [18.6, 8.8, 1.03, 1], [15.9, 9.55, 0.88, 2], [24.0, 7.25, 1.18, 0],
+    [23.6, 20.9, 1.13, 2], [22.9, 14.2, 1.08, 2],
   ]) tree(x, z, scale, style)
 
   for (let i = 0; i < 27; i++) {
@@ -267,6 +289,18 @@ export function createWorld() {
     for (const y of [0.22, 0.44]) box(line, 0xe7bd86, count * 0.31, y, 0, count * 0.62, 0.11, 0.09)
     group.add(line)
   }
+
+  fence(world, 12.45, 11.35, 14)
+  fence(world, 12.55, 22.7, 14)
+  fence(world, 21.65, 17.95, 7, -Math.PI / 2)
+  const orchardSign = new Group()
+  orchardSign.position.set(orchardEntrance.x + 0.3, 0, orchardEntrance.z + 2.25)
+  box(orchardSign, colors.dark, 0, 0.54, 0, 0.11, 1.08, 0.11)
+  box(orchardSign, colors.wood, 0, 1.08, 0, 0.79, 0.48, 0.11)
+  box(orchardSign, colors.trim, 0, 1.08, 0.061, 0.65, 0.33, 0.024)
+  box(orchardSign, colors.dark, 0, 1.07, 0.082, 0.064, 0.27, 0.014).rotation.z = -0.19
+  for (const side of [-1, 1]) ball(orchardSign, 0x4d8b48, side * 0.112, 1.18, 0.084, 0.145, 0.044, 0.019).rotation.z = -side * 0.23
+  world.add(orchardSign)
 
   const market = new Group()
   pad(market, 0xe5ba77, 0, 0.18, 2.59, 2.03)
@@ -359,7 +393,59 @@ export function createWorld() {
   piece(station, cylinder, colors.dark, 1.87, 1.48, 2, 0.17, 0.1, 0.17)
   station.rotation.y = -0.2
 
-  for (const [i, building] of [market, farm, station].entries()) {
+  const mosque = new Group()
+  pad(mosque, 0xe8d09a, 0, 0.48, 3.05, 2.38)
+  // Terrace & front entrance steps
+  box(mosque, 0xead49d, 0, 0.14, 0.1, 4.2, 0.28, 3.1)
+  box(mosque, 0xf6e6be, 0, 0.08, 1.78, 1.75, 0.16, 0.45)
+  // Main prayer hall & teal corner columns
+  box(mosque, 0xfff5dc, 0, 1.08, -0.32, 3.2, 1.72, 1.98)
+  for (const x of [-1.52, 1.52]) {
+    box(mosque, 0x2c7873, x, 1.1, 0.69, 0.22, 1.78, 0.22)
+    // Serambi porch pillars & railings
+    box(mosque, 0x2c7873, x, 1.04, 1.44, 0.18, 1.64, 0.18)
+    box(mosque, 0xac693d, x * 0.72, 0.56, 1.44, 0.92, 0.1, 0.1)
+  }
+  // Serambi canopy roof
+  box(mosque, 0x3b8e85, 0, 1.88, 1.08, 3.46, 0.16, 0.94)
+  box(mosque, 0xe8b658, 0, 1.96, 1.08, 3.54, 0.07, 1.0)
+
+  // Arched mosque entrance door & side windows
+  box(mosque, 0x2c7873, 0, 0.96, 0.69, 1.12, 1.48, 0.14)
+  box(mosque, 0x65432d, 0, 0.88, 0.73, 0.86, 1.32, 0.1)
+  box(mosque, 0xe8b658, 0, 1.56, 0.75, 0.98, 0.16, 0.09)
+  for (const side of [-1, 1]) {
+    window(mosque, side * 1.02, 1.1, 0.69)
+    // Courtyard lanterns flanking steps
+    piece(mosque, cylinder, colors.dark, side * 1.25, 0.48, 1.88, 0.07, 0.76, 0.07)
+    box(mosque, 0xffe583, side * 1.25, 0.94, 1.88, 0.25, 0.28, 0.25)
+    piece(mosque, cone, 0x2c7873, side * 1.25, 1.16, 1.88, 0.24, 0.2, 0.24)
+  }
+
+  // Traditional bedug drum on the left serambi porch
+  for (const dx of [-0.26, 0.26]) box(mosque, colors.dark, -1.08 + dx, 0.52, 1.06, 0.08, 0.5, 0.28)
+  const bedug = piece(mosque, cylinder, 0x9b5a34, -1.08, 0.64, 1.06, 0.2, 0.48, 0.2)
+  bedug.rotation.z = Math.PI / 2
+
+  // Two-tier Nusantara pyramid roof + onion dome (kubah) + golden crescent finial
+  box(mosque, 0x2c7873, 0, 2.04, -0.32, 3.66, 0.18, 2.42)
+  box(mosque, 0xfff1cd, 0, 2.15, -0.32, 3.74, 0.06, 2.5)
+  piece(mosque, cone, 0x2c7873, 0, 2.48, -0.32, 2.22, 0.74, 2.22).rotation.y = Math.PI / 4
+  piece(mosque, cylinder, 0xe8b658, 0, 2.74, -0.32, 0.72, 0.22, 0.72)
+  ball(mosque, 0x3b8e85, 0, 3.12, -0.32, 0.76, 0.64, 0.76)
+  piece(mosque, cone, 0x3b8e85, 0, 3.72, -0.32, 0.36, 0.42, 0.36)
+  piece(mosque, cylinder, 0xffd257, 0, 4.02, -0.32, 0.045, 0.34, 0.045)
+  ball(mosque, 0xffd257, 0, 4.22, -0.32, 0.14, 0.16, 0.08)
+
+  // Slim side minaret tower (menara) on the right
+  box(mosque, 0xfff5dc, 1.98, 1.56, -0.35, 0.68, 2.76, 0.68)
+  box(mosque, 0xe8b658, 1.98, 2.52, -0.35, 0.88, 0.14, 0.88)
+  box(mosque, 0x2c7873, 1.98, 2.94, -0.35, 0.74, 0.12, 0.74)
+  ball(mosque, 0x3b8e85, 1.98, 3.22, -0.35, 0.36, 0.34, 0.36)
+  piece(mosque, cylinder, 0xffd257, 1.98, 3.64, -0.35, 0.035, 0.26, 0.035)
+  mosque.rotation.y = 0.14
+
+  for (const [i, building] of [market, farm, station, mosque].entries()) {
     building.position.set(places[i].x, 0, places[i].z)
     buildings.push(building)
     world.add(building)
@@ -413,5 +499,5 @@ export function createWorld() {
   avatar.scale.setScalar(1.16)
   world.add(avatar)
 
-  return { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden }
+  return { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden, tractor }
 }

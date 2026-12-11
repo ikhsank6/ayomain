@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fieldPlotAt, growGarden, newGarden, plantStage, plotPlant, plotPositions, useGardenAction } from './garden'
+import { crops, fieldPlotAt, growGarden, newGarden, plantStage, plotPlant, plotPositions, restoreGarden, useGardenAction } from './garden'
 
 test('each of the three beds has four independent plots', () => {
   expect(plotPositions).toHaveLength(12)
@@ -58,4 +58,23 @@ test('a player can open independent meadow plots without changing the saved beds
   expect(plotPlant(garden, '6,8')).toBeUndefined()
   expect(garden.plots).toEqual(newGarden().plots)
   expect(garden.basket.carrot).toBe(1)
+})
+
+test('a palm grows in the new field, bears fruit again, and delivers from a legacy save', () => {
+  const garden = restoreGarden({ ...newGarden(), basket: { tomato: 2, carrot: 1 }, delivered: { tomato: 4 } })
+  const plot = '13,12'
+  expect(fieldPlotAt(13, 12)).toBe(plot)
+  expect(garden.basket).toEqual({ tomato: 2, carrot: 1, palm: 0 })
+  expect(useGardenAction(garden, { type: 'hoe', plot }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'plant', crop: 'palm', plot }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'water', plot }, 0)).toBe(true)
+  const harvestTime = crops.palm.growthMs
+  growGarden(garden, 0, harvestTime)
+  expect(useGardenAction(garden, { type: 'harvest', plot }, harvestTime)).toBe(true)
+  expect(plotPlant(garden, plot)).toMatchObject({ crop: 'palm', regrowing: true })
+  expect(plantStage(plotPlant(garden, plot))).not.toBe('ripe')
+  expect(useGardenAction(garden, { type: 'deliver' }, harvestTime)).toBe(true)
+  expect(garden.delivered).toEqual({ tomato: 6, carrot: 1, palm: 1 })
+  growGarden(garden, harvestTime, harvestTime + 40_000)
+  expect(plantStage(plotPlant(garden, plot))).toBe('ripe')
 })

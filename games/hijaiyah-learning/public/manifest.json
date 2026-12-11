@@ -1,0 +1,1 @@
+{"id":"hijaiyah-learning","name":"Taman Hijaiyah","version":"1.0.0","engine":"three","entry":"index.html","orientation":"any","minAge":3,"maxAge":5,"maxScore":600,"levels":6,"sdkVersion":"1.0.0","capabilities":["audio","touch","progress-reporting","fullscreen"]}

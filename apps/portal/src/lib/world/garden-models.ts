@@ -1,5 +1,5 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three'
-import { fieldPlots, gardenBedZ, gardenEntrance, plantStage, plotPlant, plotPositions, plotSize, type Crop, type Garden, type GardenPlot } from './garden'
+import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three'
+import { cropTypes, fieldPlots, gardenBedZ, gardenEntrance, plantStage, plotPlant, plotPositions, plotSize, type Crop, type Garden, type GardenPlot } from './garden'
 
 export function createGardenModels() {
   const root = new Group()
@@ -56,6 +56,60 @@ export function createGardenModels() {
     return tomato
   }
 
+  const frond = new BufferGeometry()
+  const leaflets: number[] = []
+  const arch = (z: number) => z * (0.58 - z * 0.86)
+  for (let i = 0; i < 7; i++) {
+    const z = 0.08 + i * 0.085
+    const end = z + 0.16
+    const length = 0.20 * Math.sin((i + 1) * Math.PI / 9)
+    for (const side of [-1, 1]) {
+      leaflets.push(0, arch(z), z, side * length, arch(end) - 0.07, end, 0, arch(z + 0.115), z + 0.115)
+    }
+  }
+  leaflets.push(-0.025, 0, 0, 0.025, 0, 0, 0, arch(0.84), 0.84)
+  frond.setAttribute('position', new Float32BufferAttribute(leaflets, 3))
+  frond.computeVertexNormals()
+  const palmLeaf = new MeshStandardMaterial({ color: 0x47994d, roughness: 0.9, side: DoubleSide })
+  const youngLeaf = new MeshStandardMaterial({ color: 0x78b854, roughness: 0.9, side: DoubleSide })
+  const palmFruit = new MeshStandardMaterial({ color: 0x9a3826, roughness: 0.84 })
+  const palmTrunk = new CylinderGeometry(0.081, 0.13, 1.26, 8)
+
+  function palmBunch(parent: Group, x: number, y: number, z: number, scale: number) {
+    const bunch = new Group()
+    bunch.position.set(x, y, z)
+    bunch.scale.setScalar(scale)
+    part(bunch, sphere, palmFruit, [0, 0, 0], [0.15, 0.17, 0.14])
+    for (const side of [-1, 1]) {
+      part(bunch, sphere, palette.orange, [side * 0.094, 0.05, 0.062], [0.055, 0.061, 0.053])
+      part(bunch, sphere, palette.red, [side * 0.062, -0.065, 0.094], [0.057, 0.073, 0.052])
+    }
+    parent.add(bunch)
+    return bunch
+  }
+
+  function makePalm(parent: Group) {
+    const tree = new Group()
+    tree.position.y = 0.247
+    part(tree, palmTrunk, palette.darkWood, [0, 0.63, 0], [1, 1, 1]).rotation.z = 0.05
+    for (const y of [0.25, 0.48, 0.71, 0.94]) {
+      part(tree, stem, palette.wood, [-y * 0.05, y, 0], [0.132 - y * 0.035, 0.043, 0.132 - y * 0.035])
+    }
+    for (let i = 0; i < 9; i++) {
+      const leaf = new Mesh(frond, i % 3 ? palmLeaf : youngLeaf)
+      leaf.position.set(-0.055, 1.25 + (i % 3) * 0.055, 0)
+      leaf.rotation.set(i % 3 ? -0.16 : -0.54, i * Math.PI * 2 / 9, 0, 'YXZ')
+      leaf.scale.setScalar(i % 3 ? 1.03 : 0.78)
+      leaf.castShadow = true
+      tree.add(leaf)
+    }
+    const fruit = new Group()
+    for (const [x, z] of [[-0.19, 0.04], [0.11, 0.12], [-0.03, -0.18]]) palmBunch(fruit, x, 1.13, z, 0.82)
+    tree.add(fruit)
+    parent.add(tree)
+    return { tree, fruit }
+  }
+
   for (let index = 0; index < plotPositions.length; index += 4) {
     const center = (plotPositions[index].x + plotPositions[index + 1].x) / 2
     part(root, box, palette.darkWood, [center, 0.095, gardenBedZ], [1.98, 0.18, 1.98])
@@ -98,7 +152,7 @@ export function createGardenModels() {
     carrot(carrots, 0.14, 0.3, -0.08, 0.72)
     group.add(carrots)
 
-    return { group, highlight, soil, seeds, foliage, tomatoes, carrots }
+    return { group, highlight, soil, seeds, foliage, tomatoes, carrots, palm: undefined as ReturnType<typeof makePalm> | undefined }
   }
 
   const plots = new Map<GardenPlot, ReturnType<typeof makePlot>>()
@@ -133,18 +187,19 @@ export function createGardenModels() {
   root.add(sign)
 
   const stand = new Group()
-  stand.position.set(-8.95, 0, 1.78)
+  stand.position.set(-9.24, 0, 1.78)
   for (const side of [-1, 1]) {
     part(stand, box, palette.darkWood, [side * 0.53, 0.3, 0], [0.1, 0.6, 0.56])
   }
-  part(stand, box, palette.wood, [0, 0.59, 0], [1.44, 0.12, 0.68])
-  const display: Record<Crop, Group[]> = { tomato: [], carrot: [] }
-  for (const [i, crop] of (['tomato', 'carrot'] as const).entries()) {
-    const x = i === 0 ? -0.35 : 0.35
+  part(stand, box, palette.wood, [0, 0.59, 0], [2.12, 0.12, 0.68])
+  const display: Record<Crop, Group[]> = { tomato: [], carrot: [], palm: [] }
+  for (const [i, crop] of cropTypes.entries()) {
+    const x = (i - 1) * 0.68
     part(stand, box, palette.darkWood, [x, 0.77, 0], [0.61, 0.24, 0.51])
     part(stand, box, palette.wood, [x, 0.85, 0.02], [0.64, 0.1, 0.5])
     for (const offset of [-0.17, 0, 0.17]) {
-      const model = crop === 'tomato' ? tomato(stand, x + offset, 0.97, 0, 0.62) : carrot(stand, x + offset, 1.0, 0.02, 0.59)
+      const model = crop === 'tomato' ? tomato(stand, x + offset, 0.97, 0, 0.62) : crop === 'carrot'
+        ? carrot(stand, x + offset, 1.0, 0.02, 0.59) : palmBunch(stand, x + offset, 0.97, 0.01, 0.52)
       if (crop === 'carrot') model.rotation.z = -0.8
       display[crop].push(model)
     }
@@ -155,9 +210,9 @@ export function createGardenModels() {
   function update(garden?: Garden) {
     const shown = [...plots.keys()].map(id => {
       const plant = plotPlant(garden, id)
-      return [plant?.crop, plantStage(plant)].join(':')
+      return [plant?.crop, plantStage(plant), plant?.regrowing].join(':')
     }).join('|')
-    const key = shown + ':' + (garden?.delivered.carrot ?? 0) + ':' + (garden?.delivered.tomato ?? 0)
+    const key = shown + ':' + cropTypes.map(crop => garden?.delivered[crop] ?? 0).join(':')
     if (key === displayed) return false
     displayed = key
     for (const [i, plot] of plots.entries()) {
@@ -166,12 +221,19 @@ export function createGardenModels() {
       plot.group.visible = stage !== 'grass'
       plot.soil.material = stage === 'sprout' || stage === 'leafy' ? palette.wet : palette.dirt
       plot.seeds.visible = stage === 'seed'
-      plot.foliage.visible = stage === 'sprout' || stage === 'leafy' || (stage === 'ripe' && plant?.crop === 'tomato')
+      plot.foliage.visible = plant?.crop !== 'palm' && (stage === 'sprout' || stage === 'leafy' || (stage === 'ripe' && plant?.crop === 'tomato'))
       plot.foliage.scale.setScalar(stage === 'sprout' ? 0.35 : stage === 'leafy' ? 0.7 : 1)
       plot.tomatoes.visible = stage === 'ripe' && plant?.crop === 'tomato'
       plot.carrots.visible = stage === 'ripe' && plant?.crop === 'carrot'
+      const palmVisible = plant?.crop === 'palm' && stage !== 'seed'
+      if (palmVisible) plot.palm ??= makePalm(plot.group)
+      if (plot.palm) {
+        plot.palm.tree.visible = palmVisible
+        plot.palm.tree.scale.setScalar(plant?.regrowing || stage === 'ripe' ? 1 : stage === 'sprout' ? 0.32 : 0.65)
+        plot.palm.fruit.visible = stage === 'ripe'
+      }
     }
-    for (const crop of ['tomato', 'carrot'] as const) {
+    for (const crop of cropTypes) {
       for (const [i, model] of display[crop].entries()) model.visible = i < (garden?.delivered[crop] ?? 0)
     }
     return true
