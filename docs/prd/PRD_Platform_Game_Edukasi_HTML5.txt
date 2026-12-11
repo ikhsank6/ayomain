@@ -1,6 +1,10 @@
 PRODUCT REQUIREMENTS DOCUMENT (PRD) PLATFORM GAME EDUKASI ANAK BERBASIS
-WEB HTML5 Versi: 1.0 Tanggal: 27 November 2026 Status: Draft untuk dasar
+WEB HTML5 Versi: 1.1 Tanggal: 10 Desember 2026 Status: Draft untuk dasar
 perencanaan dan pengembangan
+
+Perubahan 1.1: desain game diperbarui (arah visual 3D, prinsip game yang
+menyenangkan, konsep baru Cocokkan Hewan dan Kenali Huruf, standar
+kualitas, dan uji main bersama anak).
 
 ====================================================================== 1.
 RINGKASAN PRODUK
@@ -43,9 +47,9 @@ dikembangkan, diuji, dan dirilis secara terpisah. - Secure-by-design:
 akses premium dan transaksi selalu divalidasi backend. - Mobile-first:
 pengalaman harus nyaman pada perangkat layar sentuh.
 
-1.6 Asumsi Awal - Target awal anak usia 3-8 tahun. - Akun utama dimiliki
+1.6 Asumsi Awal - Target MVP anak usia 3-5 tahun. - Akun utama dimiliki
 orang tua/wali. - Satu akun orang tua dapat memiliki beberapa profil
-anak. - Game awal mayoritas 2D; game 3D dapat ditambahkan kemudian. -
+anak. - Game MVP bergaya 3D kartun; game 2D tetap didukung platform. -
 Bahasa awal adalah Bahasa Indonesia. - Platform berbasis web responsif
 dan tidak memerlukan aplikasi native pada MVP.
 
@@ -208,16 +212,20 @@ aktif/kedaluwarsa. - Game paling sering dimainkan. - Aktivitas terbaru.
 5. KONSEP VISUAL DAN DESIGN SYSTEM
 ======================================================================
 
-5.1 Arah Visual Arah desain mengacu pada referensi game yang diberikan:
-dunia 3D kartun, warna cerah, karakter ramah, objek berukuran besar, dan
-aktivitas sederhana seperti mengambil buah lalu memasukkannya ke
-keranjang.
+5.1 Arah Visual Setiap game terasa seperti dunia mainan yang bisa
+disentuh, bukan halaman kuis. Ketiga game MVP satu keluarga.
 
-Karakter visual: - Ceria, hangat, aman, dan tidak menakutkan. -
-Ilustrasi kartun dengan bentuk membulat. - Objek utama jelas dan tidak
-terlalu ramai. - Warna cerah tetapi tetap memiliki kontras yang baik. -
-Gunakan karakter pemandu/mascot sebagai elemen identitas. - Hindari
-tampilan yang terlalu padat atau banyak teks.
+- Dunia 3D kartun: benda gemuk membulat, bahan seperti kayu dan anyaman.
+- Pemandangan penuh satu layar, khas tiap game (kebun, peternakan,
+  stasiun).
+- Panel instruksi berupa papan kayu; tombol besar yang tampak bisa
+  ditekan.
+- Layar penuh saat bermain; kontrol portal mengambang di tepi.
+- Karakter ramah dengan siluet yang mudah dibedakan.
+- Satu fokus per layar. Hiasan tidak boleh bersaing dengan benda yang
+  dimainkan.
+- Warna cerah dengan kontras yang baik, tanpa tampilan menakutkan.
+- Emoji tidak dipakai sebagai karakter utama.
 
 5.2 Palet Warna Rekomendasi Warna berikut merupakan titik awal, bukan
 ketentuan final: - Primary: hijau cerah (#35B95A) untuk aksi positif. -
@@ -234,7 +242,8 @@ label.
 5.3 Tipografi - Gunakan font sans-serif yang ramah dan mudah dibaca. -
 Pilih font dengan bentuk huruf jelas untuk pembaca awal. - Ukuran teks
 instruksi game harus besar. - Batasi jumlah kalimat pada layar anak. -
-Gunakan font fallback sistem untuk performa dan ketersediaan.
+Judul dan papan game memakai Lilita One yang disertakan dalam bundle;
+teks lain memakai font sistem.
 
 5.4 Komponen UI - Tombol besar dengan sudut membulat. - Kartu game
 dengan thumbnail dominan. - Badge Gratis dan Premium. - Avatar
@@ -251,6 +260,10 @@ tombol ulangi instruksi. - Berikan petunjuk jika anak tidak berhasil. -
 Hindari hukuman atau animasi gagal yang membuat anak takut. - Sediakan
 opsi mute dan pengaturan volume. - Hindari timer yang memberi tekanan,
 kecuali memang bagian dari tujuan pembelajaran.
+- Respons muncul seketika saat jari menyentuh.
+- Interaksi utama cukup dengan ketuk.
+- Benda yang dimainkan dibuat besar, sekitar 2 cm di layar.
+- Jangan menaruh benda yang bisa diketuk di tepi bawah layar.
 
 5.6 Desain Responsif Desktop: - Katalog dapat menggunakan 4-5 kolom
 sesuai lebar layar. - Game dapat menggunakan area tengah dengan rasio
@@ -281,40 +294,112 @@ Mengenal lingkungan: buah, hewan, kendaraan, warna, bentuk. - Logika:
 mencocokkan, mengurutkan, puzzle. - Memori: memory cards dan pengenalan
 pola. - Kreativitas: mewarnai dan menggambar.
 
-6.2 Contoh Game MVP
+6.2 Prinsip Game yang Menyenangkan Game dinilai gagal bila anak bosan
+setelah dua atau tiga ronde, walaupun semua fungsinya berjalan.
 
-Game 1: Masukkan Tiga Pisang Tujuan: mengenal angka dan menghitung
-objek. Alur: 1. Narator mengatakan “Masukkan tiga pisang”. 2. Anak
-memilih pisang dari papan. 3. Anak drag atau tap pisang. 4. Anak
-memasukkan objek ke keranjang. 5. Sistem menghitung objek yang benar. 6.
-Jika jumlah sesuai, tampilkan animasi dan suara positif. 7. Jika salah,
-berikan petunjuk tanpa menghukum. 8. Simpan hasil sesi.
+- Ada cerita: anak punya tujuan yang dimengerti tanpa membaca (mencari
+  hewan, memuat kereta), bukan sekadar menjawab soal.
+- Ada rasa penasaran: sesuatu terlihat sebagian atau tertutup, lalu
+  terbuka karena tindakan anak.
+- Ada akibat yang hidup: setiap ketukan menghasilkan gerak atau suara
+  yang sesuai dengan bendanya.
+- Hasil terkumpul: kemajuan terlihat bertambah di dunia game (kandang
+  makin ramai, kereta makin panjang).
+- Ada variasi: bentuk tantangan berganti antar ronde.
+- Salah itu aman: tanpa nyawa, batas waktu, atau suara gagal; permainan
+  memberi petunjuk tambahan.
+- Alur tidak terputus: ronde berikutnya datang sendiri setelah perayaan
+  singkat.
+- Penutup berkesan: ada perayaan yang memakai semua hasil yang
+  dikumpulkan.
 
-Game 2: Cocokkan Hewan Tujuan: mengenal nama dan bentuk hewan. Alur: 1.
-Tampilkan beberapa gambar hewan dan bayangan/siluet. 2. Narator menyebut
-nama hewan. 3. Anak memilih atau menyeret gambar ke pasangan yang tepat.
-4. Berikan umpan balik visual dan audio. 5. Naikkan tingkat kesulitan
-setelah beberapa jawaban benar.
+6.3 Alur Inti Setiap Game Undangan (narator memberi misi) -> Mencoba
+(anak mengetuk) -> Reaksi (dunia merespons) -> Hasil terkumpul -> Ronde
+berikutnya -> Perayaan akhir. Satu sesi ditargetkan 3-5 menit.
 
-Game 3: Kenali Huruf Tujuan: mengenal bentuk dan bunyi huruf. Alur: 1.
-Tampilkan satu huruf besar. 2. Putar audio pengucapan huruf. 3. Anak
-memilih huruf yang sama dari beberapa pilihan. 4. Berikan contoh kata
-sederhana. 5. Simpan akurasi dan progres.
+6.4 Game MVP
 
-6.3 Standar Setiap Game Setiap game minimal memiliki: - ID dan versi. -
+Game 1: Masukkan Tiga Pisang (matematika) Tujuan: mengenal angka 1-5 dan
+menghitung benda. Cerita: anak melayani pesanan di lapak buah. Alur: 1.
+Narator menyebut jumlah dan nama buah. 2. Anak mengetuk buah di peti
+untuk mengisi keranjang. 3. Ketukan pada buah di keranjang
+mengembalikannya. 4. Saat jumlahnya pas, keranjang terangkat dan pesanan
+berikutnya datang. 5. Jumlah berlebih atau anak berhenti memicu
+petunjuk. 6. Simpan hasil sesi. Lima ronde.
+
+Game 2: Cocokkan Hewan - Petak Umpet di Peternakan (lingkungan) Tujuan:
+mengenal nama, bentuk, dan ciri hewan. Cerita: hewan bersembunyi dan
+anak mencarinya sampai kandang ramai. Alur: 1. Satu hewan bersembunyi.
+2. Petunjuk berganti antar ronde: mengintip (telinga atau ekor),
+bayangan di balik kain, atau teka-teki yang dibacakan dan disertai
+gambar. 3. Anak mengetuk tebakannya (2-4 pilihan, mengikuti tingkat
+kesulitan). 4. Benar: hewan meloncat keluar, bergerak dengan gayanya,
+narator menirukan suaranya, lalu ia masuk kandang. 5. Salah: pilihan
+menggeleng dan persembunyian memperlihatkan lebih banyak. 6. Akhir: enam
+hewan berpawai dan bereaksi saat diketuk.
+
+Game 3: Kenali Huruf - Kereta Huruf (bahasa) Tujuan: mengenal bentuk
+huruf kapital, nama huruf, dan kata yang diawalinya. Cerita: anak memuat
+kereta berisi peti kejutan. Alur: 1. Gerbong datang membawa peti
+tertutup bertanda satu huruf. 2. Narator meminta huruf tersebut. 3. Anak
+mengetuk balok huruf yang sama dari tiga pilihan. 4. Benar: balok
+terbang ke gerbong, peti terbuka, narator menyebut huruf dan kata
+contoh, misalnya "B, Bola". 5. Salah: balok memantul kembali; petunjuk
+muncul bila berulang. 6. Akhir: kereta enam gerbong berangkat; peluit
+dan muatan bisa diketuk. 7. Simpan akurasi dan progres.
+
+6.5 Standar Setiap Game Setiap game minimal memiliki: - ID dan versi. -
 Nama dan deskripsi. - Tujuan pembelajaran. - Rentang usia. - Tingkat
 kesulitan. - Thumbnail. - Orientasi. - Instruksi awal. - Audio narasi
 bila relevan. - Kontrol pause/resume/restart. - Mekanisme
 menang/selesai. - Mekanisme bantuan. - Pengiriman hasil sesi. -
 Penanganan error dan koneksi. - Aset yang telah dioptimasi.
 
-6.4 Game Design Document (GDD) Setiap game yang akan dikembangkan harus
+6.6 Game Design Document (GDD) Setiap game yang akan dikembangkan harus
 memiliki dokumen terpisah yang berisi: - Konsep dan tujuan
 pembelajaran. - Target usia. - Core gameplay loop. - Aturan permainan. -
 Daftar level. - Skema tingkat kesulitan. - Daftar scene. - Wireframe
 setiap scene. - Daftar sprite, animasi, audio, dan efek. - Instruksi dan
 dialog. - Kondisi berhasil/gagal. - Sistem skor/reward. - Event yang
 dikirim ke platform. - Daftar test case.
+- Cerita, sumber rasa penasaran, hasil yang terkumpul, dan perayaan
+  akhir.
+
+6.7 Standar Kualitas Profesional
+
+- Karakter dan benda dikenali sekali lihat, termasuk sebagai bayangan.
+- Layar pembuka, bermain, jeda, selesai, dan gagal memuat memakai gaya
+  yang sama.
+- Gerak mulus pada ponsel Android kelas menengah, target 30 fps atau
+  lebih.
+- Tidak ada benda terpotong pada layar tegak maupun mendatar.
+- Preferensi gerak minimum dihormati; semua aksi bisa lewat keyboard.
+- Tanpa WebGL 2, tampil pesan yang jelas dan tombol coba lagi.
+- Game tetap bisa dimainkan tanpa suara.
+
+6.8 Uji Main Bersama Anak Dilakukan sebelum game diterbitkan, dengan izin
+dan pendampingan orang tua, tanpa merekam data pribadi. Uji dengan
+sekitar 5 anak usia 3-5 tahun. Target awal yang perlu divalidasi:
+
+- 4 dari 5 anak memulai ronde pertama tanpa dibantu orang dewasa.
+- 4 dari 5 anak menyelesaikan satu sesi.
+- 3 dari 5 anak ingin bermain lagi.
+
+Bila target tidak tercapai, desain diperbaiki dan diuji ulang.
+
+6.9 Dasar Riset Disusun dari ringkasan hasil pencarian; naskah lengkap
+perlu ditinjau sebelum dijadikan klaim ke publik.
+
+- Belajar aktif, bermakna, dan tanpa distraksi:
+  https://www.psychologicalscience.org/publications/educational-apps.html
+- Rasa penasaran saat anak tahu sebagian:
+  https://www.rutgers.edu/news/just-enough-information-will-motivate-young-children-learn-drive-curiosity
+- Desain layar sentuh untuk anak prasekolah:
+  https://joanganzcooneycenter.org/?p=19607
+- Kemampuan motorik dan ukuran sasaran sentuh:
+  https://www.nngroup.com/articles/children-ux-physical-development/
+- Pengajaran nama dan bunyi huruf:
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC2910925
 
 ======================================================================
 7. TEKNOLOGI DAN ARSITEKTUR
@@ -332,7 +417,8 @@ mekanisme token yang sesuai untuk autentikasi portal. - Authorization
 melalui Policies/Gates. - Queue untuk pekerjaan asinkron. - Scheduler
 untuk proses subscription dan tugas berkala.
 
-Game Engine: - Phaser 3 untuk game 2D. - TypeScript direkomendasikan
+Game Engine: - Three.js (WebGL 2) untuk game 3D. - Phaser 3 untuk game
+2D. - TypeScript direkomendasikan
 untuk proyek game yang berkembang. - HTML5 Canvas/WebGL. - Web Audio API
 untuk audio. - Asset atlas/spritesheet untuk mengurangi request. -
 PixiJS dapat dipertimbangkan untuk game yang membutuhkan rendering
@@ -806,6 +892,7 @@ diulang. - Pause/resume berfungsi. - Restart berfungsi. - Game tidak
 terpotong pada viewport. - Orientasi layar ditangani dengan benar. -
 Aset gagal dimuat memiliki pesan/retry. - Sesi tidak tercatat ganda saat
 completion dikirim ulang.
+- Lulus standar kualitas (6.7) dan uji main bersama anak (6.8).
 
 16.3 Security Testing - Uji akses IDOR pada profil anak. - Uji
 manipulasi entitlement dari browser. - Uji token sesi kedaluwarsa. - Uji
@@ -824,7 +911,7 @@ MacBook/Safari atau Chrome.
 PHASE 0 - Discovery dan Design - Finalisasi target usia dan model
 akun. - Validasi model bisnis. - Branding dan design system. - Wireframe
 dan prototype. - Definisi GDD untuk game pertama. - Technical proof of
-concept Phaser.
+concept game 3D.
 
 PHASE 1 - MVP Platform - Setup repository dan CI/CD. - Setup Laravel API
 dan database. - Setup Vue portal. - Register/login. - Parent dan child
@@ -888,7 +975,7 @@ Sebelum development penuh, pemilik produk perlu memutuskan:
     lain.
 5.  Pembelian individual bersifat permanen atau berbatas waktu.
 6.  Subscription auto-renewal atau manual renewal.
-7.  Game awal 2D, 3D, atau campuran.
+7.  Game awal 2D, 3D, atau campuran. (Diputuskan: 3D.)
 8.  Jumlah game MVP.
 9.  Bahasa awal dan rencana multi-bahasa.
 10. Apakah game dapat dimainkan tanpa login.
@@ -906,7 +993,8 @@ Rekomendasi arsitektur untuk memulai:
 
 1.  Gunakan Laravel sebagai backend modular monolith.
 2.  Gunakan Vue 3 + TypeScript untuk portal, area orang tua, dan admin.
-3.  Gunakan Phaser 3 + TypeScript untuk game 2D.
+3.  Gunakan Three.js + TypeScript untuk game 3D; Phaser 3 untuk game
+    2D.
 4.  Setiap game dibangun sebagai bundle HTML5 mandiri.
 5.  Simpan bundle dan aset pada object storage.
 6.  Gunakan CDN untuk distribusi file game.
