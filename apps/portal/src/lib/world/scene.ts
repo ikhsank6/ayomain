@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { createWorld, isInWorld } from './models'
 import { places, type Place } from './places'
+import { gardenBedZ, plotPositions, type Garden } from './garden'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 export type Marker = { x: number; y: number }
@@ -22,12 +23,17 @@ export interface WorldControls {
   pause(open: boolean): void
   reset(): void
   steer(x: number, y: number): void
+  walkTo(x: number, z: number): void
+  showGarden(garden: Garden): void
   dispose(): void
 }
 
 export function mountWorld(host: HTMLElement, callbacks: {
   layout: (markers: Marker[]) => void
   avatarMarker: (marker: Marker) => void
+  gardenMarker: (marker: Marker) => void
+  nearbyPlot: (index: number | undefined) => void
+  usePlot: () => void
   nearby: (place: Place | undefined) => void
   enter: (place: Place) => void
   unavailable: () => void
@@ -43,7 +49,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
 
   const scene = new Scene()
   const camera = new OrthographicCamera(-20, 20, 12, -12, 0.1, 125)
-  const { world, buildings, entrances, butterflies, avatar, explorer, limbs } = createWorld()
+  const { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden } = createWorld()
   scene.fog = new Fog(0xb5d9a8, 29, 74)
   scene.add(world, new HemisphereLight(0xfff5d6, 0x88b1a1, 2.15), new AmbientLight(0xffeddd, 0.16))
   const sun = new DirectionalLight(0xffedcc, 2.4)
@@ -75,6 +81,9 @@ export function mountWorld(host: HTMLElement, callbacks: {
   let height = 0
   let target: { x: number; z: number } | undefined
   let nearest: Place | undefined
+  let nearestPlot: number | undefined
+  let gardenState: Garden | undefined
+  let gardenChanged = false
   let last = 0
   let time = 0
   let overview = false
@@ -95,6 +104,28 @@ export function mountWorld(host: HTMLElement, callbacks: {
       }
       callbacks.nearby(nearby)
     }
+    let nextPlot: number | undefined
+    let distance = 1.34
+    for (const [i, plot] of plotPositions.entries()) {
+      const current = Math.hypot(avatar.position.x - plot.x, avatar.position.z - plot.z)
+      if (current < distance) {
+        distance = current
+        nextPlot = i
+      }
+    }
+    if (nextPlot !== nearestPlot) {
+      nearestPlot = nextPlot
+      showGarden(gardenState)
+      callbacks.nearbyPlot(nextPlot)
+    }
+  }
+
+  function showGarden(state?: Garden) {
+    gardenState = state
+    if (garden.update(state, nearestPlot)) {
+      gardenChanged = true
+      renderer.shadowMap.needsUpdate = true
+    }
   }
 
   function screenPoint(x: number, y: number, z: number) {
@@ -105,6 +136,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
   function projectMarkers() {
     callbacks.layout(places.map(place => screenPoint(place.entrance[0], 0.65, place.entrance[1] - 0.55)))
     callbacks.avatarMarker(screenPoint(avatar.position.x, 1.81, avatar.position.z))
+    callbacks.gardenMarker(screenPoint(5.55, 1.0, gardenBedZ))
   }
 
   function placeAvatar(place?: Place) {
@@ -224,7 +256,10 @@ export function mountWorld(host: HTMLElement, callbacks: {
     }
     const cameraMoved = updateCamera(dt)
     if (moving || cameraMoved) projectMarkers()
-    if (moving || cameraMoved || !reduceMotion.matches) renderer.render(scene, camera)
+    if (moving || cameraMoved || gardenChanged || !reduceMotion.matches) {
+      renderer.render(scene, camera)
+      gardenChanged = false
+    }
   }
 
   function onMapClick(event: MouseEvent) {
@@ -233,11 +268,22 @@ export function mountWorld(host: HTMLElement, callbacks: {
     pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, 1 - (event.clientY - bounds.top) / bounds.height * 2)
     raycaster.setFromCamera(pointer, camera)
     const hit = raycaster.intersectObjects(buildings)[0]
-    if (hit) {
+    const plotHit = raycaster.intersectObjects(garden.targets)[0]
+    if (hit && (!plotHit || hit.distance < plotHit.distance)) {
       let root = hit.object
       while (root.parent && root.parent !== world) root = root.parent
       const place = places.find((_, index) => buildings[index].id === root.id)
       if (place) { callbacks.enter(place); return }
+    }
+    if (plotHit && !steering.lengthSq()) {
+      let plot = plotHit.object
+      while (plot.parent && plot.parent !== garden.root) plot = plot.parent
+      const index = garden.targets.findIndex(target => target === plot)
+      if (index !== -1) {
+        const { x, z } = plotPositions[index]
+        setTarget(x, z + 0.3)
+        return
+      }
     }
     if (!steering.lengthSq() && raycaster.ray.intersectPlane(ground, groundHit)) setTarget(groundHit.x, groundHit.z)
   }
@@ -252,9 +298,12 @@ export function mountWorld(host: HTMLElement, callbacks: {
       event.preventDefault()
       target = undefined
       activeKeys.set(key, keys[key])
-    } else if (isPage && (key === 'Enter' || key === ' ') && nearest) {
+    } else if (isPage && (key === 'Enter' || key === ' ') && (nearest || nearestPlot !== undefined)) {
       event.preventDefault()
-      if (!event.repeat) callbacks.enter(nearest)
+      if (!event.repeat) {
+        if (nearest) callbacks.enter(nearest)
+        else callbacks.usePlot()
+      }
     }
   }
 
@@ -281,6 +330,11 @@ export function mountWorld(host: HTMLElement, callbacks: {
       if (open) stopMoving()
     },
     reset() { placeAvatar() },
+    walkTo(x, z) {
+      canvas.focus({ preventScroll: true })
+      setTarget(x, z)
+    },
+    showGarden,
     steer(x, y) {
       target = undefined
       steering.set(x, y)

@@ -1,8 +1,9 @@
 import type { Child, GameResult } from '@platform/shared-types'
 import { avatars } from './strings'
 import { findGame } from './games'
+import { newGarden, type Garden } from './world/garden'
 
-const key = 'ayomain.local.v1'
+export const localDataKey = 'ayomain.local.v1'
 interface Session {
   id: string
   childId: string
@@ -17,13 +18,14 @@ interface LocalData {
   children: Child[]
   activeChildId: string | null
   sessions: Session[]
+  gardens?: Record<string, Garden>
 }
 
 export class LocalError extends Error {}
 
 function read(): LocalData {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = localStorage.getItem(localDataKey)
     if (raw === null) return { children: [], activeChildId: null, sessions: [] }
     const data: LocalData = JSON.parse(raw)
     if (!Array.isArray(data.children) || !Array.isArray(data.sessions)) throw new Error()
@@ -33,16 +35,35 @@ function read(): LocalData {
   }
 }
 
-async function update(change: (data: LocalData) => void): Promise<void> {
+async function update(change: (data: LocalData) => void | false): Promise<void> {
   function write() {
     const data = read()
-    change(data)
-    try { localStorage.setItem(key, JSON.stringify(data)) } catch {
+    if (change(data) === false) return
+    try { localStorage.setItem(localDataKey, JSON.stringify(data)) } catch {
       throw new LocalError('Data belum bisa disimpan. Periksa ruang penyimpanan dan izin situs di browser.')
     }
   }
 
-  return navigator.locks ? navigator.locks.request(key, write) : write()
+  return navigator.locks ? navigator.locks.request(localDataKey, write) : write()
+}
+
+export function getGarden(profileId: string | null) {
+  return read().gardens?.[profileId ?? 'guest'] ?? newGarden()
+}
+
+export async function updateGarden(profileId: string | null, change: (garden: Garden) => boolean) {
+  const owner = profileId ?? 'guest'
+  let garden = newGarden()
+  let changed = false
+  await update(data => {
+    if (profileId && !data.children.some(child => child.id === profileId)) throw new LocalError('Profil ini sudah dihapus.')
+    garden = data.gardens?.[owner] ?? garden
+    changed = change(garden)
+    if (!changed) return false
+    data.gardens ??= {}
+    data.gardens[owner] = garden
+  })
+  return { garden, changed }
 }
 
 export function newLocalId() {
@@ -82,6 +103,7 @@ export function removeProfile(id: string) {
   return update(data => {
     data.children = data.children.filter(child => child.id !== id)
     data.sessions = data.sessions.filter(session => session.childId !== id)
+    if (data.gardens) delete data.gardens[id]
     if (data.activeChildId === id) data.activeChildId = null
   })
 }

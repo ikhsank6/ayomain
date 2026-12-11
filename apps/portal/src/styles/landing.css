@@ -52,8 +52,9 @@
 .world-hud-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #153b31; }
 .world-hud-button:focus-visible, .world-pin:focus-visible, .world-enter:focus-visible { outline-color: #fff1ae; }
 .world-hud-button[aria-pressed="true"] { background: #f8e8af; border-color: #8e793e; color: #2a543f; }
-.world-map-toggle, .world-menu-toggle { position: absolute; z-index: 3; top: var(--hud-top); }
+.world-map-toggle, .world-menu-toggle, .world-garden-toggle { position: absolute; z-index: 3; top: var(--hud-top); }
 .world-map-toggle { left: var(--hud-left); }
+.world-garden-toggle { left: calc(var(--hud-left) + 54px); }
 .world-menu-toggle { right: var(--hud-right); }
 
 .world-pin {
@@ -79,6 +80,7 @@
 }
 .world-pin--green { --pin-fill: #315937; --pin-accent: #bbe497; --pin-shadow: #233d29; }
 .world-pin--purple { --pin-fill: #4f436f; --pin-accent: #ddc2f1; --pin-shadow: #332a50; }
+.world-pin--garden { --pin-fill: #385f37; --pin-accent: #f7dc8c; --pin-shadow: #29452a; }
 .world-pin::after {
   position: absolute;
   top: calc(100% - 3px);
@@ -134,11 +136,17 @@
 }
 .world-touch-control { display: none; }
 
-.world-enter {
+.world-actions {
   position: absolute;
   bottom: var(--hud-bottom);
   left: 50%;
   z-index: 2;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.world-enter {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -146,9 +154,23 @@
   font-size: .88rem;
   font-weight: 850;
   white-space: nowrap;
-  transform: translateX(-50%);
 }
 .world-enter kbd { margin-left: 4px; padding: 2px 5px; border: 1px solid #c3d9a5; border-radius: 4px; font: 700 .71rem system-ui, sans-serif; }
+.world-garden-prompt { display: grid; justify-items: end; gap: 6px; }
+.world-garden-prompt small, .world-garden-growing, .world-harvest, .world-garden-notice {
+  padding: 6px 9px;
+  border: 1px solid var(--hud-edge);
+  border-radius: 9px;
+  background: var(--hud-dark);
+  color: var(--hud-light);
+  font-size: .79rem;
+  font-weight: 800;
+}
+.world-garden-action { background: #456e38; color: #fff8dc; }
+.world-harvest { position: absolute; z-index: 2; right: var(--hud-right); top: calc(var(--hud-top) + 54px); text-align: right; }
+.world-harvest span + span { margin-left: 8px; }
+.world-harvest button { display: block; min-height: 31px; margin-top: 2px; font-size: .72rem; text-decoration: underline; text-underline-offset: 2px; }
+.world-garden-notice { position: absolute; z-index: 2; left: 50%; top: calc(var(--hud-top) + 54px); width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); text-align: center; }
 
 .world-status {
   position: absolute;
@@ -220,6 +242,19 @@
   font-weight: 750;
 }
 .world-menu-actions > :hover { background: #edf2d3; }
+.world-seeds { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.world-seeds button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 13px 8px;
+  border: 1px solid #d6b779;
+  border-radius: 12px;
+  background: #fff9df;
+  font-weight: 850;
+}
+.world-seeds button:hover { background: #eaf2d0; }
+.world-seeds span { font-size: 2.3rem; line-height: 1.05; }
 
 @media (max-width: 650px) {
   .world-pin { min-height: 31px; border-radius: 7px; padding: 3px 6px 3px 4px; gap: 4px; font-size: .7rem; }
@@ -234,13 +269,15 @@
 @media (pointer: coarse) {
   .world-controls p { display: none; }
   .world-touch-control { display: block; }
-  .world-enter {
+  .world-actions {
     right: var(--hud-right);
     left: auto;
     max-width: calc(100% - var(--world-joystick-size) - var(--hud-left) - var(--hud-right) - 12px);
+    transform: none;
+  }
+  .world-enter {
     white-space: normal;
     line-height: 1.2;
-    transform: none;
   }
   .world-enter kbd { display: none; }
 }

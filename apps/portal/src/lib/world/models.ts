@@ -6,6 +6,8 @@ import {
 import { makeAnimal } from '../../../../../games/animal-matching/src/models'
 import { makeFruitModels } from '../../../../../games/counting-fruits/src/models'
 import { places } from './places'
+import { isGardenGround } from './garden'
+import { createGardenModels } from './garden-models'
 
 const colors = {
   cream: 0xffe7b0, trim: 0xfff1cd, wood: 0xac693d, dark: 0x65432d,
@@ -134,6 +136,9 @@ export function createWorld() {
   ribbon([[0.5, -2.65], [0.65, -1.6], [0.8, -0.2], [0.8, 2.05], [0.15, 4.4], [-0.3, 6.7], [0.65, 9.1], [2.4, 11.9], [2.3, 17], [3.7, 23], [2.8, 33]], colors.path, 0.84, 0.019)
   ribbon([[-10.65, 1.4], [-10.2, -1.75], [-8.35, -5.2], [-5.6, -7.3], [-2.65, -8.2], [2.95, -8.75], [6.6, -7.3], [9.15, -5.65], [11.9, -4.25]], 0xe5cb84, 0.56, 0.02)
   pad(world, colors.path, 0.83, 1.92, 1.38, 1.0, 0.022)
+  ribbon([[-0.24, 6.95], [1.24, 7.07], [3.5, 7.13], [6.0, 7.03], [8.9, 6.98]], 0xe5c88c, 0.4, 0.021)
+  const garden = createGardenModels()
+  world.add(garden.root)
   const entranceRing = new RingGeometry(0.6, 0.77, 40).rotateX(-Math.PI / 2)
   const entrances = places.map(({ entrance: [x, z] }, index) => {
     const material = new MeshBasicMaterial({
@@ -146,6 +151,7 @@ export function createWorld() {
   })
 
   function tree(x: number, z: number, size: number, style = 0) {
+    if (isGardenGround(x, z)) return
     const group = new Group()
     pad(group, 0x75ae58, 0, 0, 0.8, 0.63)
     piece(group, log, 0xaa7341, 0, 0.65, 0, 0.18, 1.3, 0.18)
@@ -180,7 +186,7 @@ export function createWorld() {
     [-16.2, -6, 1.38, 2], [-13,-7.7, 1.05, 2], [-8.9, -8.9, 1.35, 2], [-5.6, -9.45, 1.62, 2],
     [-2.7, -10.1, 1.23, 0], [0.4,-9.95, 1.42, 2], [3.7,-10.5, 1.2, 0], [6.4,-9.35, 1.3, 2],
     [10.2,-8.3, 1.39, 2], [12.8,-6.9, 1.12, 0], [15.1,-5.1, 1.3, 2], [16.1,0.4, 1.14, 2],
-    [15.4,7.3, 1.34, 0], [12.5,7.9, 1.09, 2], [9.8,8.6, 1.05, 2], [6.3,9.6, 1.32, 0],
+    [15.4,7.3, 1.34, 0], [12.5,7.9, 1.09, 2], [9.8,8.6, 1.05, 2], [11.1,9.6, 1.32, 0],
     [-3.1,8.95, 1.16, 1], [-5.6,8.1, 1.05, 0], [-8.8,9.85, 1.25, 2], [-14.45,8.65, 1.1, 2],
   ]) tree(x, z, scale, style)
 
@@ -190,6 +196,7 @@ export function createWorld() {
   }
 
   for (const [x, z, scale] of [[-1.9, 7.0, 0.86], [2.25, 5.45, 0.7], [4.2, 3.55, 0.66], [-3.65, 3.65, 0.74], [10.5, 1.8, 0.72], [-9.4, 4.28, 0.64]]) {
+    if (isGardenGround(x, z)) continue
     pad(world, 0x90c56b, x, z, scale, scale * 0.49, 0.025)
     for (let i = 0; i < 7; i++) {
       const left = x + (rng() - 0.5) * scale * 1.7
@@ -205,7 +212,7 @@ export function createWorld() {
     const distance = 0.33 + rng() * 0.63
     const x = Math.cos(angle) * 13.1 * distance
     const z = Math.sin(angle) * 8.6 * distance
-    if (Math.abs(x) < 1.4 || Math.abs(z - 2.3) < 1.4 || places.some(place => Math.abs(x - place.x) < 2.8 && Math.abs(z - place.z) < 2.4)) continue
+    if (isGardenGround(x, z) || Math.abs(x) < 1.4 || Math.abs(z - 2.3) < 1.4 || places.some(place => Math.abs(x - place.x) < 2.8 && Math.abs(z - place.z) < 2.4)) continue
     const size = 0.13 + rng() * 0.18
     if (i % 4 === 0) {
       const rock = piece(world, stone, i % 3 ? colors.stone : 0xa5ae8d, x, size * 0.45, z, size, size * 0.72, size * 0.85)
@@ -407,5 +414,5 @@ export function createWorld() {
   avatar.scale.setScalar(1.16)
   world.add(avatar)
 
-  return { world, buildings, entrances, butterflies, avatar, explorer, limbs }
+  return { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden }
 }
