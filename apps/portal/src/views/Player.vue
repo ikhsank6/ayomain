@@ -131,6 +131,7 @@ async function leave(action: 'exit' | 'restart') {
     await persist()
   }
   if (action === 'restart') load()
+  else if (returnPath === '/') await router.push({ path: '/', state: { worldPlace: game?.slug ?? null } })
   else await router.push(returnPath)
 }
 

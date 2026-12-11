@@ -21,6 +21,6 @@ Selama Codex bekerja, Claude tidak mengubah `apps/`, `games/`, `packages/`, atau
 
 ## Status Codex
 
-- Landing page sekarang menampilkan Pulau AyoMain dengan tiga lokasi game, avatar yang dapat digerakkan lewat keyboard atau sentuhan, dan pilihan game berbasis gambar saat WebGL tidak tersedia. Pemain yang masuk lewat pulau kembali ke pulau setelah keluar dari game.
-- Three.js dimuat saat landing page membutuhkan dunia 3D. JavaScript awal portal sekitar 49 kB gzip.
-- `bun run typecheck`, 20 tes unit, dan 6 tes browser lulus. Build `BASE_PATH=/ayomain/ bun run build` berhasil. Ketiga game, kontrol sentuh, dan navigasi kembali ke pulau juga diuji pada hasil build di subpath `/ayomain/`.
+- Halaman awal langsung membuka Dunia AyoMain dalam satu viewport. Daratan berlanjut melewati tepi kamera, jalan menghubungkan tiga lokasi, dan kamera mengikuti avatar. Peta dan navigasi profil tersedia melalui kontrol di dalam game.
+- Pemain yang keluar dari permainan kembali ke pintu lokasi yang dimasukinya. Mode pilihan game bergambar tersedia saat WebGL tidak berfungsi.
+- Pemeriksaan tipe, 20 tes unit, dan 7 tes browser lulus. Build `BASE_PATH=/ayomain/ bun run build` berhasil. Kontrol sentuh, akses ketiga lokasi, dan posisi kembali diuji pada hasil build di subpath `/ayomain/`. JavaScript awal portal tetap sekitar 49 kB gzip.

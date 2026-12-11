@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-test('guest browses the catalog, rejects forged player messages and completes counting fruits', async ({ page }) => {
+test('guest enters a game from the world map, rejects forged player messages and completes counting fruits', async ({ page }) => {
   const cspErrors: string[] = []
   page.on('console', entry => { if (entry.type() === 'error' && /Content Security Policy/i.test(entry.text())) cspErrors.push(entry.text()) })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Game Pilihan' })).toBeVisible()
+  await page.getByRole('button', { name: 'Buka peta dunia' }).click()
   await page.getByRole('link', { name: 'Mainkan Masukkan Tiga Pisang' }).click()
   await expect(page.locator('.player')).toHaveClass(/player--immersive/)
   const game = page.frameLocator('iframe')
@@ -55,7 +55,7 @@ test('guest browses the catalog, rejects forged player messages and completes co
   await expect(page.getByText('Permainan selesai.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Pilih game lain' }).click()
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('heading', { name: 'Pulau AyoMain!' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Masuk Lapak Buah' })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('ayomain.local.v1'))).toBeNull()
   expect(cspErrors).toEqual([])
 })

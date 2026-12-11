@@ -1,8 +1,8 @@
 import {
-  AmbientLight, DirectionalLight, HemisphereLight, Mesh, OrthographicCamera, PCFShadowMap, Plane, Raycaster, Scene,
+  AmbientLight, DirectionalLight, Fog, HemisphereLight, Mesh, OrthographicCamera, PCFShadowMap, Plane, Raycaster, Scene,
   Vector2, Vector3, WebGLRenderer,
 } from 'three'
-import { createIsland, isOnIsland } from './models'
+import { createWorld, isInWorld } from './models'
 import { places, type Place } from './places'
 
 export type Direction = 'up' | 'down' | 'left' | 'right'
@@ -18,7 +18,8 @@ const directionVectors: Record<Direction, [number, number]> = {
 }
 
 export interface WorldControls {
-  explore(): void
+  overview(open: boolean): void
+  pause(open: boolean): void
   reset(): void
   move(direction: Direction, pressed: boolean): void
   step(direction: Direction): void
@@ -31,19 +32,20 @@ export function mountWorld(host: HTMLElement, callbacks: {
   nearby: (place: Place | undefined) => void
   enter: (place: Place) => void
   unavailable: () => void
-}): WorldControls {
+}, arrival?: Place): WorldControls {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   const canvas = renderer.domElement
   canvas.tabIndex = 0
-  canvas.setAttribute('aria-label', 'Peta Pulau AyoMain. Pakai tombol panah atau WASD untuk berjalan.')
+  canvas.setAttribute('aria-label', 'Dunia AyoMain. Pakai tombol panah atau WASD untuk berjalan.')
   host.append(canvas)
 
   const scene = new Scene()
   const camera = new OrthographicCamera(-20, 20, 12, -12, 0.1, 125)
-  const { world, buildings, clouds, rays, avatar, explorer, limbs } = createIsland()
+  const { world, buildings, entrances, butterflies, avatar, explorer, limbs } = createWorld()
+  scene.fog = new Fog(0xb5d9a8, 29, 74)
   scene.add(world, new HemisphereLight(0xfff5d6, 0x88b1a1, 2.15), new AmbientLight(0xffeddd, 0.16))
   const sun = new DirectionalLight(0xffedcc, 2.4)
   sun.position.set(-11, 23, 14)
@@ -64,23 +66,30 @@ export function mountWorld(host: HTMLElement, callbacks: {
   const pointer = new Vector2()
   const groundHit = new Vector3()
   const mark = new Vector3()
-  const cloudX = clouds.map(cloud => cloud.position.x)
-  const waveX = rays.map(ray => ray.position.x)
+  const cameraAim = new Vector3()
+  const butterflyOrigins = butterflies.map(butterfly => butterfly.position.clone())
   let width = 0
   let height = 0
   let target: { x: number; z: number } | undefined
   let nearest: Place | undefined
   let last = 0
   let time = 0
+  let overview = false
+  let mapBlend = 0
+  let paused = false
 
   function moveable(x: number, z: number) {
-    return isOnIsland(x, z) && !places.some(place => Math.abs(x - place.x) < 2.1 && Math.abs(z - place.z) < 1.24)
+    return isInWorld(x, z) && !places.some(place => Math.abs(x - place.x) < 2.1 && Math.abs(z - place.z) < 1.24)
   }
 
   function updateNearby() {
     const nearby = places.find(place => Math.hypot(avatar.position.x - place.entrance[0], avatar.position.z - place.entrance[1]) < 1.75)
     if (nearby !== nearest) {
       nearest = nearby
+      for (const [i, ring] of entrances.entries()) {
+        ring.material.opacity = places[i] === nearest ? 1 : 0.75
+        ring.scale.setScalar(places[i] === nearest ? 1.15 : 1)
+      }
       callbacks.nearby(nearby)
     }
   }
@@ -90,45 +99,63 @@ export function mountWorld(host: HTMLElement, callbacks: {
     return { x: (mark.x + 1) * 50, y: (1 - mark.y) * 50 }
   }
 
-  function showAvatarMarker() {
+  function projectMarkers() {
+    callbacks.layout(places.map(place => screenPoint(place.entrance[0], 0.65, place.entrance[1] - 0.55)))
     callbacks.avatarMarker(screenPoint(avatar.position.x, 1.81, avatar.position.z))
   }
 
-  function reset() {
+  function placeAvatar(place?: Place) {
     target = undefined
-    avatar.position.set(spawn.x, 0, spawn.z)
-    avatar.rotation.y = Math.PI * 0.42
+    avatar.position.set(place ? place.entrance[0] : spawn.x, 0, place ? place.entrance[1] + 0.45 : spawn.z)
+    avatar.rotation.y = Math.PI
     updateNearby()
     if (width && height) {
-      showAvatarMarker()
+      updateCamera()
+      projectMarkers()
       renderer.render(scene, camera)
     }
   }
-  reset()
+  placeAvatar(arrival)
+
+  function updateCamera(dt?: number) {
+    const blend = dt === undefined || reduceMotion.matches ? 1 : 1 - Math.exp(-8 * dt)
+    const zoomGoal = Number(overview)
+    const zoomDelta = zoomGoal - mapBlend
+    if (Math.abs(zoomDelta) > 0.001) mapBlend += zoomDelta * blend
+    else mapBlend = zoomGoal
+    const x = avatar.position.x * (1 - mapBlend)
+    const z = (avatar.position.z - 3.75) * (1 - mapBlend)
+    const deltaX = x - cameraAim.x
+    const deltaZ = z - cameraAim.z
+    if (dt !== undefined && Math.hypot(deltaX, deltaZ, zoomDelta) < 0.002) return false
+    cameraAim.x += deltaX * blend
+    cameraAim.z += deltaZ * blend
+    const ratio = width / height
+    const mobile = ratio < 0.9
+    const walkHeight = Math.max(12.2, (mobile ? 8.5 : 20) / ratio)
+    const mapHeight = Math.max(19.8, 31.8 / ratio)
+    const viewHeight = walkHeight + (mapHeight - walkHeight) * mapBlend
+    camera.left = -viewHeight * ratio / 2
+    camera.right = -camera.left
+    camera.top = viewHeight / 2
+    camera.bottom = -camera.top
+    camera.position.set(cameraAim.x + 1.4, 13.8 + 11.2 * mapBlend, cameraAim.z + 24)
+    camera.lookAt(cameraAim)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    return true
+  }
 
   function resize() {
     width = host.clientWidth
     height = host.clientHeight
     if (!width || !height) return
-    const ratio = width / height
-    const compact = ratio < 1.32
-    const viewHeight = Math.max(compact ? 18.2 : 20.0, (compact ? 29.3 : 34.8) / ratio)
-    camera.left = -viewHeight * ratio / 2
-    camera.right = -camera.left
-    camera.top = viewHeight / 2
-    camera.bottom = -camera.top
-    const centerX = compact ? 0 : -2.9
-    const centerZ = compact ? 0.5 : 0.2
-    camera.position.set(centerX + 1.5, 25, centerZ + 26)
-    camera.lookAt(centerX, -0.05, centerZ)
-    camera.updateProjectionMatrix()
-    camera.updateMatrixWorld()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.45 : 1.65))
+    updateCamera()
+    renderer.setPixelRatio(Math.min(devicePixelRatio, width < 680 ? 1.5 : 1.65))
     renderer.setSize(width, height)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
-    callbacks.layout(places.map(place => screenPoint(place.entrance[0], 0.38, place.entrance[1] - 0.55)))
-    showAvatarMarker()
+    projectMarkers()
   }
 
   function setTarget(x: number, z: number) {
@@ -141,7 +168,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
   }
 
   function tick(now: number) {
-    if (!width || !height || document.hidden) { last = 0; return }
+    if (!width || !height || document.hidden || paused) { last = 0; return }
     const inMotion = activeKeys.size || pressed.size || target
     if (last && now - last < (inMotion ? 26 : 56)) return
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
@@ -174,7 +201,6 @@ export function mountWorld(host: HTMLElement, callbacks: {
       }
       avatar.rotation.y = Math.atan2(x, z)
       updateNearby()
-      showAvatarMarker()
     } else if (target) target = undefined
 
     if (!reduceMotion.matches) {
@@ -182,10 +208,15 @@ export function mountWorld(host: HTMLElement, callbacks: {
       const stride = moving ? Math.sin(time * 13) : 0
       explorer.position.y = Math.abs(stride) * 0.09
       for (const [i, limb] of limbs.entries()) limb.rotation.x = (i % 2 ? -1 : 1) * (i < 2 ? 0.62 : -0.45) * stride
-      for (const [i, cloud] of clouds.entries()) cloud.position.x = cloudX[i] + Math.sin(time * 0.22 + i * 2) * 0.62
-      for (const [i, ray] of rays.entries()) ray.position.x = waveX[i] + Math.sin(time * 0.5 + i) * 0.18
+      for (const [i, butterfly] of butterflies.entries()) {
+        const origin = butterflyOrigins[i]
+        butterfly.position.set(origin.x + Math.sin(time * 1.5 + i) * 0.46, origin.y + Math.sin(time * 3 + i) * 0.15, origin.z + Math.cos(time * 1.4 + i) * 0.3)
+        for (const [side, wing] of butterfly.children.entries()) wing.rotation.z = (side ? -1 : 1) * Math.sin(time * 10) * 0.8
+      }
     }
-    if (moving || !reduceMotion.matches) renderer.render(scene, camera)
+    const cameraMoved = updateCamera(dt)
+    if (moving || cameraMoved) projectMarkers()
+    if (moving || cameraMoved || !reduceMotion.matches) renderer.render(scene, camera)
   }
 
   function onMapClick(event: MouseEvent) {
@@ -204,14 +235,16 @@ export function mountWorld(host: HTMLElement, callbacks: {
   }
 
   function onKeyDown(event: KeyboardEvent) {
+    if (paused || event.altKey || event.ctrlKey || event.metaKey) return
     const isPage = event.target === document.body || event.target === document.documentElement || event.target === canvas
-    if (!isPage || event.altKey || event.ctrlKey || event.metaKey) return
+    const isInHud = event.target instanceof Element && host.parentElement?.contains(event.target) && !event.target.closest('dialog')
+    if (!isPage && !isInHud) return
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
     if (Object.hasOwn(keys, key)) {
       event.preventDefault()
       target = undefined
       activeKeys.set(key, keys[key])
-    } else if ((key === 'Enter' || key === ' ') && nearest) {
+    } else if (isPage && (key === 'Enter' || key === ' ') && nearest) {
       event.preventDefault()
       if (!event.repeat) callbacks.enter(nearest)
     }
@@ -234,11 +267,12 @@ export function mountWorld(host: HTMLElement, callbacks: {
   resize()
 
   return {
-    explore() {
-      canvas.focus({ preventScroll: true })
-      setTarget(0.72, 1.93)
+    overview(open) { overview = open },
+    pause(open) {
+      paused = open
+      if (open) stopMoving()
     },
-    reset,
+    reset() { placeAvatar() },
     step,
     move(direction, down) {
       if (down) {

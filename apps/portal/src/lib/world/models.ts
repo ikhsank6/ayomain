@@ -1,7 +1,7 @@
 import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, CircleGeometry, Color, ConeGeometry, CylinderGeometry,
-  DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, SphereGeometry, Vector3,
+  Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, PlaneGeometry, RingGeometry, SphereGeometry, Vector3,
 } from 'three'
 import { makeAnimal } from '../../../../../games/animal-matching/src/models'
 import { makeFruitModels } from '../../../../../games/counting-fruits/src/models'
@@ -22,21 +22,19 @@ function random(seed: number) {
   }
 }
 
-function coast(angle: number) {
-  return 1 + 0.055 * Math.sin(angle * 3 + 0.3) + 0.043 * Math.cos(angle * 5 - 0.8)
+export function isInWorld(x: number, z: number) {
+  return Math.abs(x) < 19 && z > -12 && z < 13
 }
 
-export function isOnIsland(x: number, z: number, margin = 0.9) {
-  const dx = x / 13.1
-  const dz = z / 8.6
-  return Math.hypot(dx, dz) < coast(Math.atan2(dz, dx)) * margin
+function terrainHeight(x: number, z: number) {
+  const skirt = Math.min(1, Math.max(0, (Math.max(Math.abs(x) - 20, Math.abs(z) - 14)) / 10))
+  return skirt * (2.35 + Math.sin(x * 0.22) * 0.95 + Math.cos(z * 0.39) * 0.85)
 }
 
-export function createIsland() {
+export function createWorld() {
   const world = new Group()
   const buildings: Group[] = []
-  const clouds: Group[] = []
-  const rays: Mesh[] = []
+  const butterflies: Group[] = []
   const rng = random(551)
   const materials = new Map<Hue, MeshStandardMaterial>()
   const cube = new BoxGeometry(1, 1, 1)
@@ -84,51 +82,26 @@ export function createIsland() {
     return mesh
   }
 
-  function surface(layers: { radius: number; y: number; color: Hue }[]) {
-    const vertices: number[] = []
-    const shades: number[] = []
-    const indices: number[] = []
-    const segments = 84
-    for (const [layer, band] of layers.entries()) {
-      for (let i = 0; i <= segments; i++) {
-        const angle = i / segments * Math.PI * 2
-        const radius = band.radius * coast(angle)
-        vertices.push(Math.cos(angle) * 13.1 * radius, band.y, Math.sin(angle) * 8.6 * radius)
-        const color = new Color(band.color).multiplyScalar(0.97 + Math.sin(angle * 9 + layer) * 0.035)
-        shades.push(color.r, color.g, color.b)
-        if (i === segments || layer === layers.length - 1) continue
-        const a = layer * (segments + 1) + i
-        const b = a + segments + 1
-        indices.push(a, b, a + 1, b, b + 1, a + 1)
-      }
-    }
-    const geo = new BufferGeometry()
-    geo.setAttribute('position', new Float32BufferAttribute(vertices, 3))
-    geo.setAttribute('color', new Float32BufferAttribute(shades, 3))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    return geo
+  const terrain = new PlaneGeometry(138, 138, 94, 94).rotateX(-Math.PI / 2)
+  const position = terrain.attributes.position
+  const groundColors: number[] = []
+  const grass = new Color(0x9ad269)
+  const shaded = new Color(0x6aba73)
+  const patch = new Color()
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i)
+    const z = position.getZ(i)
+    position.setY(i, terrainHeight(x, z) - 0.018)
+    const stripe = Math.sin(x * 0.39 + z * 0.12) * Math.cos(z * 0.53 - x * 0.15)
+    const detail = Math.sin(x * 1.9 + z * 0.84) * Math.cos(z * 1.46)
+    patch.copy(grass).lerp(shaded, 0.22 + stripe * 0.16 + detail * 0.035)
+    groundColors.push(patch.r, patch.g, patch.b)
   }
-
-  const island = new Mesh(surface([
-    { radius: 0, y: 0, color: 0xa3d774 },
-    { radius: 0.64, y: 0, color: 0xa0d36d },
-    { radius: 0.94, y: 0, color: 0x8bc565 },
-    { radius: 1, y: -0.06, color: 0x78ae58 },
-    { radius: 1.025, y: -0.39, color: 0xb8ad71 },
-    { radius: 1.072, y: -0.52, color: 0xffdf9d },
-    { radius: 1.09, y: -0.69, color: 0xdec288 },
-    { radius: 1.042, y: -0.98, color: 0x94ae88 },
-  ]), new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }))
-  island.receiveShadow = true
-  world.add(island)
-
-  const shallows = new Mesh(surface([
-    { radius: 1.065, y: -0.753, color: 0xb6ebcf },
-    { radius: 1.16, y: -0.765, color: 0xaeebdb },
-    { radius: 1.24, y: -0.78, color: 0xa0e6de },
-  ]), new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.72, side: DoubleSide }))
-  world.add(shallows)
+  terrain.setAttribute('color', new Float32BufferAttribute(groundColors, 3))
+  terrain.computeVertexNormals()
+  const field = new Mesh(terrain, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }))
+  field.receiveShadow = true
+  world.add(field)
 
   function ribbon(points: Point[], color: Hue, width: number, y: number, group = world) {
     const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, y, z)))
@@ -140,7 +113,11 @@ export function createIsland() {
       const point = curve.getPoint(t)
       const tangent = curve.getTangent(t)
       const edge = width * (0.91 + 0.09 * Math.cos(t * Math.PI * 4))
-      vertices.push(point.x + tangent.z * edge, y, point.z - tangent.x * edge, point.x - tangent.z * edge, y, point.z + tangent.x * edge)
+      const left = point.x + tangent.z * edge
+      const right = point.x - tangent.z * edge
+      const near = point.z - tangent.x * edge
+      const far = point.z + tangent.x * edge
+      vertices.push(left, y + terrainHeight(left, near), near, right, y + terrainHeight(right, far), far)
       if (i < steps) indices.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
     }
     const geometry = new BufferGeometry()
@@ -153,23 +130,20 @@ export function createIsland() {
     return mesh
   }
 
-  ribbon([[-7.6, 1.55], [-6.25, 2.05], [-4, 2.7], [-1.3, 2], [0.8, 1.75], [3.8, 2.7], [6.55, 2.8], [8.6, 2.7]], colors.path, 0.82, 0.018)
-  ribbon([[0.5, -2.65], [0.65, -1.6], [0.8, -0.2], [0.8, 2.05], [0.15, 4.4], [-0.3, 6.7]], colors.path, 0.84, 0.019)
+  ribbon([[-24, 0.3], [-17, 0.05], [-12, 1.4], [-7.6, 1.55], [-6.25, 2.05], [-4, 2.7], [-1.3, 2], [0.8, 1.75], [3.8, 2.7], [6.55, 2.8], [8.6, 2.7], [13.7, 4.65], [19, 5.8], [24, 5.2]], colors.path, 0.82, 0.018)
+  ribbon([[0.5, -2.65], [0.65, -1.6], [0.8, -0.2], [0.8, 2.05], [0.15, 4.4], [-0.3, 6.7], [0.65, 9.1], [2.4, 11.9], [2.3, 17], [3.7, 23], [2.8, 33]], colors.path, 0.84, 0.019)
+  ribbon([[-10.65, 1.4], [-10.2, -1.75], [-8.35, -5.2], [-5.6, -7.3], [-2.65, -8.2], [2.95, -8.75], [6.6, -7.3], [9.15, -5.65], [11.9, -4.25]], 0xe5cb84, 0.56, 0.02)
   pad(world, colors.path, 0.83, 1.92, 1.38, 1.0, 0.022)
-
-  const water = new MeshBasicMaterial({ color: 0xecfffb, transparent: true, opacity: 0.57, depthWrite: false })
-  for (let i = 0; i < 32; i++) {
-    const angle = i * 2.39996
-    const distance = 1.13 + rng() * 0.62
-    const x = Math.cos(angle) * 13.1 * distance
-    const z = Math.sin(angle) * 8.6 * distance
-    const mesh = new Mesh(disk, water)
-    mesh.position.set(x, -0.83, z)
-    mesh.scale.set(0.24 + rng() * 0.52, 1, 0.065)
-    mesh.rotation.y = 0.23
-    world.add(mesh)
-    rays.push(mesh)
-  }
+  const entranceRing = new RingGeometry(0.6, 0.77, 40).rotateX(-Math.PI / 2)
+  const entrances = places.map(({ entrance: [x, z] }, index) => {
+    const material = new MeshBasicMaterial({
+      color: [0xe47c37, 0x488e56, 0x8b68c6][index], transparent: true, opacity: 0.75, depthWrite: false,
+    })
+    const ring = new Mesh(entranceRing, material)
+    ring.position.set(x, 0.035, z)
+    world.add(ring)
+    return ring
+  })
 
   function tree(x: number, z: number, size: number, style = 0) {
     const group = new Group()
@@ -188,7 +162,7 @@ export function createIsland() {
         }
       }
     }
-    group.position.set(x, 0, z)
+    group.position.set(x, terrainHeight(x, z), z)
     group.scale.setScalar(size)
     world.add(group)
   }
@@ -200,6 +174,31 @@ export function createIsland() {
     [4.9, 5.95, 1.05, 2], [2.2, 7.05, 0.78, 0], [-2.6, 6.15, 0.84, 1], [-4.75, 5.15, 0.93, 0],
     [-8.0, 4.45, 0.85, 1], [-10.65, 2.35, 0.95, 0], [-11.45, 0.6, 0.54, 2],
   ]) tree(x, z, size, style)
+
+  for (const [x, z, scale, style] of [
+    [-13, -1.0, 1.14, 1], [-15.3, -2.75, 1.2, 1], [-16.0, 3.1, 1.06, 1], [-12.2, 4.7, 1.19, 1],
+    [-16.2, -6, 1.38, 2], [-13,-7.7, 1.05, 2], [-8.9, -8.9, 1.35, 2], [-5.6, -9.45, 1.62, 2],
+    [-2.7, -10.1, 1.23, 0], [0.4,-9.95, 1.42, 2], [3.7,-10.5, 1.2, 0], [6.4,-9.35, 1.3, 2],
+    [10.2,-8.3, 1.39, 2], [12.8,-6.9, 1.12, 0], [15.1,-5.1, 1.3, 2], [16.1,0.4, 1.14, 2],
+    [15.4,7.3, 1.34, 0], [12.5,7.9, 1.09, 2], [9.8,8.6, 1.05, 2], [6.3,9.6, 1.32, 0],
+    [-3.1,8.95, 1.16, 1], [-5.6,8.1, 1.05, 0], [-8.8,9.85, 1.25, 2], [-14.45,8.65, 1.1, 2],
+  ]) tree(x, z, scale, style)
+
+  for (let i = 0; i < 27; i++) {
+    const x = (i - 13) * 2.08
+    tree(x, -13.4 - rng() * 5, 1.12 + rng() * 0.8, i % 3 === 0 ? 0 : 2)
+  }
+
+  for (const [x, z, scale] of [[-1.9, 7.0, 0.86], [2.25, 5.45, 0.7], [4.2, 3.55, 0.66], [-3.65, 3.65, 0.74], [10.5, 1.8, 0.72], [-9.4, 4.28, 0.64]]) {
+    pad(world, 0x90c56b, x, z, scale, scale * 0.49, 0.025)
+    for (let i = 0; i < 7; i++) {
+      const left = x + (rng() - 0.5) * scale * 1.7
+      const front = z + (rng() - 0.5) * scale * 0.8
+      const height = 0.13 + rng() * 0.1
+      piece(world, log, 0x75a25d, left, height / 2, front, 0.023, height, 0.023)
+      ball(world, [0xffd36c, 0xfff0ca, 0xf6a6af, 0xc9a4e2][i % 4], left, height, front, 0.07, 0.052, 0.067)
+    }
+  }
 
   for (let i = 0; i < 66; i++) {
     const angle = rng() * Math.PI * 2
@@ -368,19 +367,15 @@ export function createIsland() {
   }
   for (const [x, z] of [[-5.15, 2.9], [0.15, -1.9], [4.45, 2.98], [1.25, 5.5]]) lamp(x, z)
 
-  for (const [x, z, scale] of [[-13.1, 4.8, 1.15], [12.1, -6.8, 1.05], [-8.95, -8.7, 0.7], [13.45, 5.7, 0.8]]) {
-    const cloud = new Group()
-    cloud.position.set(x, 1.1, z)
-    cloud.scale.setScalar(scale)
-    const wool = new MeshBasicMaterial({ color: 0xfffbef, transparent: true, opacity: 0.83 })
-    for (const [cx, cy, radius] of [[-0.65, 0, 0.57], [-0.18, 0.17, 0.73], [0.52, 0.06, 0.6]]) {
-      const puff = new Mesh(sphere, wool)
-      puff.position.set(cx, cy, 0)
-      puff.scale.set(radius, radius * 0.68, radius * 0.72)
-      cloud.add(puff)
+  for (const [x, z, color] of [[-2.4, 5.4, 0xffd18a], [3.36, 1.05, 0xffdd8e], [-7.6, 3.8, 0xffb7b3], [7.5, 4.25, 0xbfa8ff], [1.65, -2.15, 0xffe8af]]) {
+    const butterfly = new Group()
+    butterfly.position.set(x, 0.52, z)
+    for (const side of [-1, 1]) {
+      const wing = ball(butterfly, color, side * 0.09, 0, 0, 0.096, 0.023, 0.079)
+      wing.castShadow = false
     }
-    clouds.push(cloud)
-    world.add(cloud)
+    butterflies.push(butterfly)
+    world.add(butterfly)
   }
 
   const avatar = new Group()
@@ -412,5 +407,5 @@ export function createIsland() {
   avatar.scale.setScalar(1.16)
   world.add(avatar)
 
-  return { world, buildings, clouds, rays, avatar, explorer, limbs }
+  return { world, buildings, entrances, butterflies, avatar, explorer, limbs }
 }

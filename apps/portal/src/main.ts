@@ -13,7 +13,7 @@ const router = createRouter({
     if (to.path !== from.path) return { top: 0 }
   },
   routes: [
-    { path: '/', component: Landing },
+    { path: '/', component: Landing, meta: { fullscreen: true } },
     { path: '/games', component: () => import('./views/Catalog.vue') },
     { path: '/games/:slug', component: () => import('./views/GameDetail.vue') },
     { path: '/main/:slug', alias: '/play/:slug', component: () => import('./views/Player.vue'), meta: { fullscreen: true } },

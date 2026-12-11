@@ -29,7 +29,7 @@ watch(() => route.query, reload, { immediate: true })
 <template>
   <section class="wrap interior">
     <div class="page-title"><h1>Semua Game</h1><p>Pilih permainan yang kamu suka dan mulai petualanganmu.</p></div>
-    <div class="filters panel">
+    <div id="kategori" class="filters panel">
       <label class="search-field"><span>Cari game</span><span class="input-icon"><Search :size="19" /><input type="search" placeholder="Cari game…" :value="value('q')" @input="search"></span></label>
       <label>Kategori<select :value="value('category')" @change="change('category', ($event.target as HTMLSelectElement).value)"><option value="">Semua kategori</option><option v-for="category in categories" :key="category.id" :value="category.slug">{{ category.name }}</option></select></label>
       <label>Usia<select :value="value('age')" @change="change('age', ($event.target as HTMLSelectElement).value)"><option value="">Semua usia</option><option v-for="age in [3,4,5]" :key="age" :value="age">{{ age }} tahun</option></select></label>
