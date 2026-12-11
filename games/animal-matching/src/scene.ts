@@ -131,7 +131,7 @@ export function farmGame(shell: ShellContext): ShellGame {
     }
 
     shell.setPrompt('Siapa yang sembunyi?', clue === 'riddle' ? RIDDLES[target].text : '')
-    shell.instruct(clue === 'riddle' ? RIDDLES[target].text : 'Siapa yang sembunyi?')
+    shell.instruct(clue === 'riddle' ? RIDDLES[target].text : 'Siapa yang sembunyi?', clue === 'riddle' ? `riddle-${target}` : 'find')
 
     function wrong(choice: typeof choices[number]) {
       const hint = shell.missed()
@@ -146,11 +146,11 @@ export function farmGame(shell: ShellContext): ShellGame {
         void stage.tween(420, t => { hay.scale.y = fromHeight + (hayHeight() - fromHeight) * ease(t) })
       }
       if (hint === 2) choices.find(item => item.id === target)!.button.classList.add('hinted')
-      shell.say(`Bukan, itu ${choice.id}. Coba lagi!`)
+      shell.say(`Bukan, itu ${choice.id}. Coba lagi!`, `retry-${choice.id}`)
     }
 
     async function reveal() {
-      if (!shell.solved(3000)) return
+      if (!shell.solved(3_700)) return
       solved = true
       found.push(target)
       star = hidden
@@ -160,7 +160,7 @@ export function farmGame(shell: ShellContext): ShellGame {
       herd.add(hidden)
       hidden.position.copy(spot())
       shell.setPrompt(`Betul! Ini ${target}.`, RIDDLES[target].sound)
-      shell.say(`Betul! Ini ${target}. ${RIDDLES[target].sound}`)
+      shell.say(`Betul! Ini ${target}. ${RIDDLES[target].sound}`, `found-${target}`)
       const heights = choices.map(choice => choice.model.scale.x)
       await stage.tween(550, t => {
         choices.forEach((choice, index) => choice.model.scale.setScalar(Math.max(0.001, heights[index] * (1 - t))))
@@ -204,12 +204,12 @@ export function farmGame(shell: ShellContext): ShellGame {
       stage.bind(button, model)
       shell.press(button, () => {
         cheer(id, model)
-        shell.say(RIDDLES[id].sound)
+        shell.say(RIDDLES[id].sound, `sound-${id}`)
       })
       cheer(id, model)
     }
     shell.setPrompt('Semua sudah ketemu!', 'Ketuk hewan untuk menyapanya.')
-    shell.say('Hore! Semua hewan sudah ketemu!')
+    shell.say('Hore! Semua hewan sudah ketemu!', 'finale')
   }
 
   return { round, finale }

@@ -1,12 +1,11 @@
 import { GameSdk } from '@platform/game-sdk'
-import { Narrator } from '@platform/game-kit/narrator'
-import { evaluate, generateRound, scoreRun } from './counting'
+import { Narrator, indexVoiceClips } from '@platform/game-kit/narrator'
+import { evaluate, generateRound, names, numbers, scoreRun } from './counting'
 import { MarketScene } from './market-scene'
 import './market.css'
 
 const levels = 5
-const names = { banana: 'pisang', apple: 'apel', orange: 'jeruk' }
-const numbers = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima']
+const voiceClips = indexVoiceClips(import.meta.glob<string>('./voice/*.mp3', { eager: true, query: '?inline', import: 'default' }))
 const standalone = import.meta.env.DEV && window.parent === window
 const game = document.querySelector<HTMLElement>('#game')!
 const splash = document.querySelector<HTMLElement>('#splash')!
@@ -26,6 +25,12 @@ const message = document.querySelector<HTMLElement>('#message')!
 const detail = document.querySelector<HTMLElement>('#detail')!
 const recovery = document.querySelector<HTMLButtonElement>('#recover')!
 const announcement = document.querySelector<HTMLElement>('#announcement')!
+
+for (const type of ['gesturestart', 'gesturechange'] as const) {
+  document.addEventListener(type, event => event.preventDefault(), { passive: false })
+}
+document.addEventListener('touchmove', event => { if (event.touches.length > 1) event.preventDefault() }, { passive: false })
+document.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault() }, { passive: false })
 
 function showOverlay(title: string, explanation = '', action?: { label: string; run: () => void }) {
   message.textContent = title
@@ -66,7 +71,7 @@ function openMarket(sdk: GameSdk) {
     return
   }
 
-  const narrator = new Narrator()
+  const narrator = new Narrator(voiceClips)
   narrator.setMuted(sdk.muted)
   let audio: AudioContext | undefined
   let level = 1
@@ -84,8 +89,7 @@ function openMarket(sdk: GameSdk) {
   let buttons: HTMLButtonElement[] = []
   let wait: number | undefined
 
-  const read = (text: string) => { void narrator.say(text, text) }
-  const sayOrder = () => read(`${numbers[round.target]} ${names[round.fruit]}`)
+  const sayOrder = () => narrator.say(`order-${round.target}-${round.fruit}`)
 
   function tone(frequency: number, at = 0, volume = 0.038) {
     if (!audio || audio.state !== 'running' || sdk.muted) return
@@ -187,7 +191,7 @@ function openMarket(sdk: GameSdk) {
   function schedule() {
     clearTimeout(wait)
     if (paused || complete) return
-    if (ready) wait = window.setTimeout(advance, 1220)
+    if (ready) wait = window.setTimeout(advance, sdk.muted ? 1220 : 2_350)
     else if (evaluate(round.target, basket.length) === 'correct') wait = window.setTimeout(sendOrder, 860)
     else wait = window.setTimeout(guide, level === 1 && basket.length === 0 ? 2800 : 4700)
   }
@@ -200,7 +204,7 @@ function openMarket(sdk: GameSdk) {
     hinted = true
     hints++
     sdk.hintUsed()
-    read(result === 'more' ? 'Kembalikan buah yang ditandai.' : 'Isi ruang kosong di keranjang.')
+    narrator.say(result === 'more' ? 'hint-more' : 'hint-less')
   }
 
   function sendOrder() {
@@ -217,7 +221,7 @@ function openMarket(sdk: GameSdk) {
     tone(523, 0, 0.044)
     tone(659, 0.095, 0.041)
     tone(784, 0.19, 0.033)
-    read(confirmation)
+    narrator.say(`delivered-${round.target}-${round.fruit}`)
     if (keyboard) replay.focus({ preventScroll: true })
     schedule()
   }
@@ -231,6 +235,7 @@ function openMarket(sdk: GameSdk) {
 
   function finish() {
     complete = true
+    narrator.stop()
     replay.disabled = true
     delivery.hidden = true
     stage.inert = true

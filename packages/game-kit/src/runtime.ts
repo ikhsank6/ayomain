@@ -15,6 +15,7 @@ export interface Round {
 export interface GameDefinition {
   id: string; title: string; theme: string; levels: number; symbol: string; instruction: string
   round: (level: number, streak: number) => Round
+  voiceClips?: Readonly<Record<string, string>>
   score?: (levels: number, hints: number) => number
 }
 interface LaunchOptions { allowStandalone: boolean }
@@ -83,7 +84,7 @@ export async function launchGame(definition: GameDefinition, options: LaunchOpti
   }
   root.removeAttribute('aria-busy')
   const phaser = new Phaser.Game(createGameConfig({ width: 800, height: 560, scenes: [PlayScene] }))
-  const narrator = new Narrator()
+  const narrator = new Narrator(definition.voiceClips)
   const ladder = new HintLadder({ thresholds: [2, 4] })
   let level = 0
   let firstTry = 0
@@ -98,7 +99,7 @@ export async function launchGame(definition: GameDefinition, options: LaunchOpti
   let guided = false
   let waitingNext = false
 
-  const read = (text: string) => { void narrator.say(text, text) }
+  const read = (text: string) => narrator.say(text)
 
   function nextRound() {
     level++

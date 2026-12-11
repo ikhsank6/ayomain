@@ -51,7 +51,7 @@ const games = [
     category: categoryList[1],
     description: 'Muat huruf dan barang ke kereta sambil mengenal kata sehari-hari.',
     learning_objectives: 'Mengenali bentuk huruf kapital dan bunyi awal kata.',
-    how_to_play: 'Perhatikan huruf di gerbong. Ketuk atau seret peti dengan huruf yang sama, lalu lihat barang yang dibawa kereta.',
+    how_to_play: 'Perhatikan huruf di peti gerbong. Ketuk balok dengan huruf yang sama untuk membuka kejutan di dalam peti.',
     estimated_minutes: 5,
   }),
 ]

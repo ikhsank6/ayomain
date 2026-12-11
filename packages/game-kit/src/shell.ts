@@ -13,8 +13,8 @@ export interface ShellContext {
   readonly locked: boolean
   setPrompt(title: string, detail?: string): void
   /** Narrates the task and remembers it for the replay button. */
-  instruct(text: string): void
-  say(text: string): void
+  instruct(text: string, clip: string): void
+  say(text: string, clip: string): void
   /** Runs on touch-down for pointers and on activation for the keyboard. */
   press(button: HTMLButtonElement, run: () => void): void
   /** Counts the round and moves on after the celebration. False if it was already solved. */
@@ -31,6 +31,7 @@ export interface ShellOptions {
   instruction: string
   levels: number
   allowStandalone: boolean
+  voiceClips: Readonly<Record<string, string>>
   build(context: ShellContext): ShellGame
 }
 
@@ -42,6 +43,12 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
 }
 
 export async function launchShell(options: ShellOptions): Promise<void> {
+  for (const type of ['gesturestart', 'gesturechange'] as const) {
+    document.addEventListener(type, event => event.preventDefault(), { passive: false })
+  }
+  document.addEventListener('touchmove', event => { if (event.touches.length > 1) event.preventDefault() }, { passive: false })
+  document.addEventListener('wheel', event => { if (event.ctrlKey) event.preventDefault() }, { passive: false })
+
   const root = document.querySelector<HTMLElement>('#game')!
   document.title = options.title
 
@@ -125,7 +132,7 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     }
 
     const session = createSession({ levels: options.levels })
-    const narrator = new Narrator()
+    const narrator = new Narrator(options.voiceClips)
     narrator.setMuted(sdk.muted)
     let audio: AudioContext | undefined
     let paused = false
@@ -133,7 +140,7 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     let solved = false
     let ended = false
     let keyboard = false
-    let task = ''
+    let task: { text: string; clip: string } | undefined
     let delay: ReturnType<typeof pausableDelay> | undefined
 
     function tone(frequency: number, at = 0) {
@@ -154,9 +161,9 @@ export async function launchShell(options: ShellOptions): Promise<void> {
       audio ??= new AudioContext()
       if (audio.state === 'suspended') void audio.resume().catch(() => {})
     }
-    const say = (text: string) => {
+    const say = (text: string, clip: string) => {
       announcement.textContent = text
-      void narrator.say(text, text)
+      narrator.say(clip)
     }
 
     function updateProgress() {
@@ -176,9 +183,9 @@ export async function launchShell(options: ShellOptions): Promise<void> {
         detail.textContent = text
         detail.hidden = !text
       },
-      instruct(text) {
-        task = text
-        say(text)
+      instruct(text, clip) {
+        task = { text, clip }
+        say(text, clip)
       },
       say,
       press(button, run) {
@@ -241,6 +248,7 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     function finish() {
       if (paused || done.disabled) return
       done.disabled = true
+      narrator.stop()
       host.inert = true
       showOverlay('Permainan selesai!', 'Menyimpan hasil permainan…')
       sdk.complete(session.result())
@@ -271,7 +279,12 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     }
 
     done.addEventListener('click', finish)
-    replay.addEventListener('click', () => { unlockAudio(); sdk.instructionReplayed(); say(task) })
+    replay.addEventListener('click', () => {
+      if (!task) return
+      unlockAudio()
+      sdk.instructionReplayed()
+      say(task.text, task.clip)
+    })
     sdk.on('pause', message => togglePause(true, message))
     sdk.on('resume', () => togglePause(false))
     sdk.on('mute', muted => {

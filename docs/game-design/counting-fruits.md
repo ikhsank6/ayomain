@@ -4,7 +4,7 @@ Anak usia 3–5 tahun melayani lima pesanan di lapak buah 3D. Pesanan meminta sa
 
 - Angka di tanda pesanan menunjukkan target dengan nama buah. Lingkaran di dasar keranjang memberi satu tempat untuk tiap buah yang diminta.
 - Ketuk buah di peti untuk memasukkannya. Ketuk buah di keranjang untuk mengembalikannya. Ketika jumlah pas dan dibiarkan sebentar, keranjang terangkat, pesanan selesai, lalu pesanan berikutnya datang.
-- Saat keranjang berlebih, buah ekstra diberi batas putus-putus. Jika anak berhenti di tengah pesanan, lingkaran berikutnya dan satu buah di peti memberi petunjuk. Ikon suara mengulangi pesanan dalam Bahasa Indonesia bila suara tersedia dari browser.
+- Saat keranjang berlebih, buah ekstra diberi batas putus-putus. Jika anak berhenti di tengah pesanan, lingkaran berikutnya dan satu buah di peti memberi petunjuk. Ikon suara mengulangi pesanan dari klip narasi Bahasa Indonesia yang dikemas bersama game.
 - Pesanan selesai memberi 100 poin. Satu petunjuk ketika sesi aktif mengurangi 10 poin, dengan batas bawah 50 poin per pesanan selesai. Akurasi mencatat pesanan yang diselesaikan tanpa pernah mengisi keranjang melebihi target.
 
 Versi 1.3.0 membuka permainan dengan pemandangan kebun dan satu tombol **Mulai Bermain**. Pemandangan berlanjut ke area bermain. Papan pesanan berada di atas meja dan progres di tepi bawah, sehingga perhatian tetap pada buah dan keranjang. Kontrol portal mengambang di tepi layar.

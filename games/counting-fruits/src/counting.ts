@@ -1,5 +1,7 @@
 export type Fruit = 'banana' | 'apple' | 'orange'
-const fruits: Fruit[] = ['banana', 'apple', 'orange']
+export const names: Record<Fruit, string> = { banana: 'pisang', apple: 'apel', orange: 'jeruk' }
+export const numbers = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima']
+const fruits = Object.keys(names) as Fruit[]
 
 export function generateRound(level: number, rng: () => number) {
   return { target: level, fruit: level === 3 ? 'banana' as const : fruits[Math.floor(rng() * fruits.length)], boardCount: level + 2 + Math.floor(rng() * 3) }

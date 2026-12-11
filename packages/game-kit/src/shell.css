@@ -6,6 +6,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html, body { touch-action: manipulation; overscroll-behavior: none; }
 body { margin: 0; color: #352d24; background: #395740; font: 700 16px "Trebuchet MS", system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 3px solid #173d71; outline-offset: 3px; }

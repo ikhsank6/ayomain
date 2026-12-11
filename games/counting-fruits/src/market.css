@@ -16,6 +16,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html, body { touch-action: manipulation; overscroll-behavior: none; }
 body { margin: 0; }
 
 #game {

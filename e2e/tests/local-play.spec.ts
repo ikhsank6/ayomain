@@ -9,32 +9,34 @@ test('alphabet train gives hints and saves local progress while offline', async 
   await expect(page.getByRole('heading', { name: 'Halo, Tika!' })).toBeVisible()
   await page.getByRole('link', { name: 'Mainkan Kenali Huruf' }).click()
   const game = page.frameLocator('iframe')
-  await game.getByRole('button', { name: 'Mulai bermain' }).click()
-  const heading = game.getByRole('heading', { name: /^Isi gerbong / })
-  const progress = game.getByRole('progressbar', { name: 'Gerbong terisi' })
-  const letters = game.getByRole('button', { name: /^[A-Z]$/ })
+  await game.getByRole('button', { name: 'Mulai', exact: true }).click()
+  const heading = game.getByRole('heading', { name: /^Pilih huruf / })
+  const progress = game.getByRole('progressbar', { name: 'Ronde selesai' })
+  const letters = game.locator('.actions button')
   const encountered = new Set<string>()
   await context.setOffline(true)
   try {
     for (let level = 1; level <= 6; level++) {
+      await expect(heading).toBeVisible()
       const letter = (await heading.textContent())!.slice(-1)
       expect(encountered.has(letter)).toBe(false)
       encountered.add(letter)
       const correct = game.getByRole('button', { name: letter, exact: true })
       if (level === 1) {
-        await letters.filter({ hasNotText: letter }).first().click()
-        await expect(game.locator('#feedback')).toHaveText(/huruf yang sama/i)
+        const wrong = await letters.evaluateAll((buttons, target) =>
+          buttons.find(button => button.getAttribute('aria-label') !== target)?.getAttribute('aria-label'),
+        letter)
+        await game.getByRole('button', { name: wrong!, exact: true }).press('Enter')
+        await expect(game.locator('.board p')).toHaveText(/huruf yang sama/i)
         await expect(correct).toHaveClass(/hint/)
-        await correct.press('Enter')
-      } else if (level === 2) {
-        await correct.dragTo(game.locator('#target'))
-      } else {
-        await correct.click()
       }
-      await expect(progress).toHaveAttribute('value', String(level))
-      await expect(game.locator('#feedback')).toHaveText(new RegExp('^' + letter + ' untuk '))
-      if (level < 6) await expect(heading).not.toHaveText('Isi gerbong ' + letter)
+      await correct.press('Enter')
+      await expect(progress).toHaveAttribute('aria-valuenow', String(level))
+      await expect(game.locator('.board h2')).toHaveText(new RegExp('^' + letter + ' untuk '))
+      if (level < 6) await expect(heading).not.toHaveText('Pilih huruf ' + letter)
     }
+    await expect(game.getByRole('heading', { name: 'Kereta siap berangkat!' })).toBeVisible()
+    await game.getByRole('button', { name: 'Selesai', exact: true }).click()
     await expect(page.getByText('Hasil bermain sudah tersimpan.')).toBeVisible()
   } finally {
     await context.setOffline(false)

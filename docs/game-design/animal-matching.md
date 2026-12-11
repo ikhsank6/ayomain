@@ -11,6 +11,6 @@ Untuk usia 3–5 tahun. Anak berlatih mengenali hubungan antara nama, gambar, da
 
 Anak mengetuk gambar yang cocok. Ronde tetap terbuka saat jawaban keliru. Petunjuk visual menyorot jawaban setelah beberapa percobaan. Skor maksimum 600. Akurasi dihitung dari ronde yang benar pada percobaan pertama.
 
-Gambar menggunakan emoji dengan perlakuan siluet, konfeti Phaser, dan cover WebP portal. Narasi browser menyebut nama hewan dan petunjuk singkat ketika suara Bahasa Indonesia tersedia. Peristiwa SDK mencakup mulai sesi, aktivitas ronde, petunjuk, jeda, dan hasil.
+Gambar menggunakan emoji dengan perlakuan siluet, konfeti Phaser, dan cover WebP portal. Klip narasi Bahasa Indonesia membacakan nama hewan, teka-teki, dan petunjuk singkat. Peristiwa SDK mencakup mulai sesi, aktivitas ronde, petunjuk, jeda, dan hasil.
 
 Pengujian mencakup jumlah pilihan, keunikan gambar, peningkatan kesulitan, penyelesaian enam ronde, serta sinkronisasi riwayat dan progres ke akun orang tua.

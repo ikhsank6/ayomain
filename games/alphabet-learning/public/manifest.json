@@ -1,1 +1,1 @@
-{"id":"alphabet-learning","name":"Kenali Huruf","version":"1.1.0","engine":"html5","entry":"index.html","orientation":"any","minAge":3,"maxAge":5,"maxScore":600,"levels":6,"sdkVersion":"1.0.0","capabilities":["audio","touch","progress-reporting"]}
+{"id":"alphabet-learning","name":"Kenali Huruf","version":"1.2.0","engine":"three","entry":"index.html","orientation":"any","minAge":3,"maxAge":5,"maxScore":600,"levels":6,"sdkVersion":"1.0.0","capabilities":["audio","touch","progress-reporting","fullscreen"]}
