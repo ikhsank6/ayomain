@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
+const returnPath = window.history.state?.fromWorld === true ? '/' : '/beranda'
 const game = findGame(String(route.params.slug))
 const immersive = Boolean(game?.capabilities.includes('fullscreen'))
 const market = game?.slug === 'counting-fruits'
@@ -130,7 +131,7 @@ async function leave(action: 'exit' | 'restart') {
     await persist()
   }
   if (action === 'restart') load()
-  else await router.push('/beranda')
+  else await router.push(returnPath)
 }
 
 const resize = () => { portrait.value = matchMedia('(orientation: portrait)').matches }

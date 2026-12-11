@@ -49,6 +49,7 @@ test('alphabet train gives hints and saves local progress while offline', async 
   const other = await browser.newPage({ baseURL: page.url() })
   try {
     await other.goto('/profil')
+    await expect(other.getByRole('heading', { name: 'Siapa yang bermain?' })).toBeVisible()
     await expect(other.getByText('Tika')).toHaveCount(0)
   } finally { await other.close() }
 
@@ -56,7 +57,9 @@ test('alphabet train gives hints and saves local progress while offline', async 
   await page.getByRole('button', { name: 'Hapus Tika' }).click()
   const dialog = page.getByRole('dialog', { name: 'Hapus Tika?' })
   await dialog.getByRole('button', { name: 'Hapus', exact: true }).click()
+  await expect(page.getByText('Tika', { exact: true })).toHaveCount(0)
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'Siapa yang bermain?' })).toBeVisible()
   await expect(page.getByText('Tika')).toHaveCount(0)
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('ayomain.local.v1')!))
   expect(stored.sessions).toHaveLength(0)

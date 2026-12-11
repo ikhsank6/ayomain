@@ -2,9 +2,9 @@
 import { Gamepad2 } from 'lucide-vue-next'
 import type { Game } from '@platform/shared-types'
 import GameCard from './GameCard.vue'
-defineProps<{ games: Game[]; layout?: 'lobby' }>()
+defineProps<{ games: Game[] }>()
 </script>
 <template>
-  <div v-if="!games.length" class="state"><Gamepad2 :size="34" /><h3>Belum ada game</h3><p>{{ layout === 'lobby' ? 'Cek kembali saat ada game yang tersedia.' : 'Coba kata kunci atau kategori lain.' }}</p></div>
-  <div v-else class="game-grid" :class="{ 'lobby-grid': layout === 'lobby' }"><GameCard v-for="game in games" :key="game.slug" :game="game" :layout="layout" /></div>
+  <div v-if="!games.length" class="state"><Gamepad2 :size="34" /><h3>Belum ada game</h3><p>Coba kata kunci atau kategori lain.</p></div>
+  <div v-else class="game-grid"><GameCard v-for="game in games" :key="game.slug" :game="game" /></div>
 </template>
