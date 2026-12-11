@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, UsersRound, X } from 'lucide-vue-next'
+import { Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, UsersRound, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import WorldJoystick from '../components/WorldJoystick.vue'
 import { places, type Place } from '../lib/world/places'
-import type { Direction, Marker, WorldControls } from '../lib/world/scene'
+import type { Marker, WorldControls } from '../lib/world/scene'
 import '../styles/landing.css'
 
 const router = useRouter()
@@ -14,15 +15,9 @@ const avatarMarker = shallowRef<Marker>()
 const nearby = shallowRef<Place>()
 const state = ref<'loading' | 'ready' | 'fallback'>('loading')
 const mapOpen = ref(false)
+const menuOpen = ref(false)
 let world: WorldControls | undefined
 let disposed = false
-
-const directions = [
-  { id: 'up', title: 'Jalan ke atas', icon: ArrowUp },
-  { id: 'left', title: 'Jalan ke kiri', icon: ArrowLeft },
-  { id: 'down', title: 'Jalan ke bawah', icon: ArrowDown },
-  { id: 'right', title: 'Jalan ke kanan', icon: ArrowRight },
-] as const
 
 function gameRoute(place: Place) {
   return { path: '/main/' + place.slug, state: { fromWorld: true } }
@@ -67,20 +62,23 @@ function toggleMap() {
 
 function openMenu() {
   menu.value?.showModal()
+  menuOpen.value = true
   world?.pause(true)
+}
+
+function closeMenu() {
+  menuOpen.value = false
+  world?.pause(false)
+}
+
+function steer(x: number, y: number) {
+  world?.steer(x, y)
 }
 
 function reset() {
   if (mapOpen.value) toggleMap()
   world?.reset()
   menu.value?.close()
-}
-
-function hold(event: PointerEvent, direction: Direction) {
-  if (event.button !== 0) return
-  const button = event.currentTarget as HTMLButtonElement
-  button.setPointerCapture(event.pointerId)
-  world?.move(direction, true)
 }
 
 function isVisible(point?: Marker) {
@@ -117,14 +115,7 @@ function isVisible(point?: Marker) {
       <span v-if="mapOpen && avatarMarker" class="world-avatar" :style="{ left: avatarMarker.x + '%', top: avatarMarker.y + '%' }" aria-hidden="true">Kamu</span>
 
       <div class="world-controls">
-        <div class="world-dpad" role="group" aria-label="Arah berjalan">
-          <button
-            v-for="item in directions" :key="item.id" type="button"
-            :class="'world-key--' + item.id" :aria-label="item.title"
-            @pointerdown="hold($event, item.id)" @lostpointercapture="world?.move(item.id, false)"
-            @click="world?.step(item.id)"
-          ><component :is="item.icon" :size="19" aria-hidden="true" /></button>
-        </div>
+        <WorldJoystick class="world-touch-control" :disabled="menuOpen" @steer="steer" />
         <p><Keyboard :size="18" aria-hidden="true" /> WASD atau panah</p>
       </div>
 
@@ -141,7 +132,7 @@ function isVisible(point?: Marker) {
       </RouterLink>
     </nav>
 
-    <dialog ref="menu" class="world-menu" aria-labelledby="world-menu-title" @close="world?.pause(false)">
+    <dialog ref="menu" class="world-menu" aria-labelledby="world-menu-title" @close="closeMenu">
       <div class="world-menu-header">
         <h2 id="world-menu-title">Menu Game</h2>
         <button type="button" class="world-hud-button" aria-label="Tutup menu game" @click="menu?.close()" autofocus><X :size="19" aria-hidden="true" /></button>

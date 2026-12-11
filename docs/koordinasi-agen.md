@@ -24,3 +24,4 @@ Selama Codex bekerja, Claude tidak mengubah `apps/`, `games/`, `packages/`, atau
 - Halaman awal langsung membuka Dunia AyoMain dalam satu viewport. Daratan berlanjut melewati tepi kamera, jalan menghubungkan tiga lokasi, dan kamera mengikuti avatar. Peta dan navigasi profil tersedia melalui kontrol di dalam game.
 - Pemain yang keluar dari permainan kembali ke pintu lokasi yang dimasukinya. Mode pilihan game bergambar tersedia saat WebGL tidak berfungsi.
 - Pemeriksaan tipe, 20 tes unit, dan 7 tes browser lulus. Build `BASE_PATH=/ayomain/ bun run build` berhasil. Kontrol sentuh, akses ketiga lokasi, dan posisi kembali diuji pada hasil build di subpath `/ayomain/`. JavaScript awal portal tetap sekitar 49 kB gzip.
+- Kontrol ponsel memakai joystick analog dengan gerakan diagonal dan kecepatan sesuai jarak geser. Pengujian terbaru lulus untuk build GitHub Pages, 20 tes unit, dan 8 tes browser, termasuk pelepasan dan pembatalan sentuhan.

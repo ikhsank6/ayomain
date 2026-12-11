@@ -3,6 +3,7 @@
   --hud-dark: #143d34eb;
   --hud-edge: #9ccbb0;
   --hud-light: #fff6df;
+  --world-joystick-size: clamp(104px, 28vw, 132px);
   --hud-gap: clamp(14px, 2.5vw, 34px);
   --hud-top: calc(env(safe-area-inset-top, 0px) + var(--hud-gap));
   --hud-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--hud-gap));
@@ -35,7 +36,7 @@
 .world-map canvas:focus-visible { outline-offset: -4px; }
 .world-pins { z-index: 1; pointer-events: none; }
 
-.world-hud-button, .world-dpad button, .world-enter {
+.world-hud-button, .world-enter {
   display: grid;
   place-items: center;
   min-width: 46px;
@@ -47,9 +48,9 @@
   box-shadow: 0 3px 0 #12352fc0, inset 0 1px #e2f4ce3b;
 }
 
-.world-hud-button:hover, .world-dpad button:hover, .world-enter:hover { background: #23604a; }
-.world-hud-button:active, .world-dpad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #153b31; }
-.world-hud-button:focus-visible, .world-pin:focus-visible, .world-dpad button:focus-visible, .world-enter:focus-visible { outline-color: #fff1ae; }
+.world-hud-button:hover, .world-enter:hover { background: #23604a; }
+.world-hud-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #153b31; }
+.world-hud-button:focus-visible, .world-pin:focus-visible, .world-enter:focus-visible { outline-color: #fff1ae; }
 .world-hud-button[aria-pressed="true"] { background: #f8e8af; border-color: #8e793e; color: #2a543f; }
 .world-map-toggle, .world-menu-toggle { position: absolute; z-index: 3; top: var(--hud-top); }
 .world-map-toggle { left: var(--hud-left); }
@@ -131,12 +132,7 @@
   font-size: .79rem;
   font-weight: 800;
 }
-.world-dpad { display: none; }
-.world-dpad button { min-width: 40px; min-height: 40px; border-radius: 10px; touch-action: none; }
-.world-key--up { grid-column: 2; }
-.world-key--left { grid-column: 1; grid-row: 2; }
-.world-key--down { grid-column: 2; grid-row: 2; }
-.world-key--right { grid-column: 3; grid-row: 2; }
+.world-touch-control { display: none; }
 
 .world-enter {
   position: absolute;
@@ -237,7 +233,18 @@
 
 @media (pointer: coarse) {
   .world-controls p { display: none; }
-  .world-dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 46px); gap: 4px; }
-  .world-enter { bottom: calc(var(--hud-bottom) + 104px); }
+  .world-touch-control { display: block; }
+  .world-enter {
+    right: var(--hud-right);
+    left: auto;
+    max-width: calc(100% - var(--world-joystick-size) - var(--hud-left) - var(--hud-right) - 12px);
+    white-space: normal;
+    line-height: 1.2;
+    transform: none;
+  }
   .world-enter kbd { display: none; }
+}
+
+@media (pointer: coarse) and (max-height: 450px) {
+  .world-frame { --world-joystick-size: clamp(86px, 25dvh, 108px); }
 }

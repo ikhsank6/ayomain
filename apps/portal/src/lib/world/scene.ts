@@ -5,7 +5,7 @@ import {
 import { createWorld, isInWorld } from './models'
 import { places, type Place } from './places'
 
-export type Direction = 'up' | 'down' | 'left' | 'right'
+type Direction = 'up' | 'down' | 'left' | 'right'
 export type Marker = { x: number; y: number }
 
 const spawn = { x: -0.55, z: 4.6 }
@@ -21,8 +21,7 @@ export interface WorldControls {
   overview(open: boolean): void
   pause(open: boolean): void
   reset(): void
-  move(direction: Direction, pressed: boolean): void
-  step(direction: Direction): void
+  steer(x: number, y: number): void
   dispose(): void
 }
 
@@ -60,13 +59,17 @@ export function mountWorld(host: HTMLElement, callbacks: {
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const activeKeys = new Map<string, Direction>()
-  const pressed = new Set<Direction>()
+  const steering = new Vector2()
   const raycaster = new Raycaster()
   const ground = new Plane(new Vector3(0, 1, 0), 0)
   const pointer = new Vector2()
   const groundHit = new Vector3()
   const mark = new Vector3()
   const cameraAim = new Vector3()
+  const cameraRight = new Vector3()
+  const cameraUp = new Vector3()
+  const cameraBack = new Vector3()
+  const groundDirection = new Vector3()
   const butterflyOrigins = butterflies.map(butterfly => butterfly.position.clone())
   let width = 0
   let height = 0
@@ -143,6 +146,9 @@ export function mountWorld(host: HTMLElement, callbacks: {
     camera.lookAt(cameraAim)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    cameraRight.setFromMatrixColumn(camera.matrixWorld, 0)
+    cameraUp.setFromMatrixColumn(camera.matrixWorld, 1)
+    cameraBack.setFromMatrixColumn(camera.matrixWorld, 2)
     return true
   }
 
@@ -162,32 +168,34 @@ export function mountWorld(host: HTMLElement, callbacks: {
     if (moveable(x, z)) target = { x, z }
   }
 
-  function step(direction: Direction) {
-    const [x, z] = directionVectors[direction]
-    setTarget(avatar.position.x + x * 0.53, avatar.position.z + z * 0.53)
-  }
-
   function tick(now: number) {
     if (!width || !height || document.hidden || paused) { last = 0; return }
-    const inMotion = activeKeys.size || pressed.size || target
+    const strength = steering.length()
+    const inMotion = activeKeys.size || strength || target
     if (last && now - last < (inMotion ? 26 : 56)) return
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
     last = now
-    const directions = new Set([...pressed, ...activeKeys.values()])
     let x = 0
     let z = 0
-    for (const direction of directions) {
-      x += directionVectors[direction][0]
-      z += directionVectors[direction][1]
-    }
-    if (!directions.size && target) {
+    if (strength) {
+      // Follow the drag on screen by projecting its direction down to the ground.
+      groundDirection.copy(cameraRight).multiplyScalar(steering.x).addScaledVector(cameraUp, -steering.y)
+      groundDirection.addScaledVector(cameraBack, -groundDirection.y / cameraBack.y)
+      x = groundDirection.x
+      z = groundDirection.z
+    } else if (activeKeys.size) {
+      for (const direction of new Set(activeKeys.values())) {
+        x += directionVectors[direction][0]
+        z += directionVectors[direction][1]
+      }
+    } else if (target) {
       x = target.x - avatar.position.x
       z = target.z - avatar.position.z
     }
     const distance = Math.hypot(x, z)
-    const moving = distance > (target ? 0.034 : 0.01)
+    const moving = distance > (target ? 0.034 : 0)
     if (moving) {
-      const speed = reduceMotion.matches && target ? distance : Math.min(distance, dt * 5.1)
+      const speed = reduceMotion.matches && target ? distance : Math.min(distance, dt * 5.1 * (strength || 1))
       const dx = x / distance * speed
       const dz = z / distance * speed
       const pos = avatar.position
@@ -205,7 +213,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
 
     if (!reduceMotion.matches) {
       time += dt
-      const stride = moving ? Math.sin(time * 13) : 0
+      const stride = moving ? Math.sin(time * 13) * (strength || 1) : 0
       explorer.position.y = Math.abs(stride) * 0.09
       for (const [i, limb] of limbs.entries()) limb.rotation.x = (i % 2 ? -1 : 1) * (i < 2 ? 0.62 : -0.45) * stride
       for (const [i, butterfly] of butterflies.entries()) {
@@ -231,7 +239,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
       const place = places.find((_, index) => buildings[index].id === root.id)
       if (place) { callbacks.enter(place); return }
     }
-    if (raycaster.ray.intersectPlane(ground, groundHit)) setTarget(groundHit.x, groundHit.z)
+    if (!steering.lengthSq() && raycaster.ray.intersectPlane(ground, groundHit)) setTarget(groundHit.x, groundHit.z)
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -253,7 +261,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
   function onKeyUp(event: KeyboardEvent) {
     activeKeys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key)
   }
-  function stopMoving() { activeKeys.clear(); pressed.clear() }
+  function stopMoving() { activeKeys.clear(); steering.set(0, 0) }
   function onLost(event: Event) { event.preventDefault(); callbacks.unavailable() }
 
   const observer = new ResizeObserver(resize)
@@ -273,12 +281,9 @@ export function mountWorld(host: HTMLElement, callbacks: {
       if (open) stopMoving()
     },
     reset() { placeAvatar() },
-    step,
-    move(direction, down) {
-      if (down) {
-        target = undefined
-        pressed.add(direction)
-      } else pressed.delete(direction)
+    steer(x, y) {
+      target = undefined
+      steering.set(x, y)
     },
     dispose() {
       observer.disconnect()
