@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Masukkan Tiga Pisang</title>
+  </head>
+  <body>
+    <main id="game">
+      <section id="splash" class="splash" aria-labelledby="game-title" hidden>
+        <div class="splash-copy">
+          <h1 id="game-title"><span>Masukkan</span> Tiga Pisang</h1>
+          <button id="start-game" class="primary start-game" type="button">Mulai Bermain</button>
+        </div>
+      </section>
+      <div id="market-hud" class="market-hud" hidden>
+        <div id="order" class="order">
+          <span id="amount" class="order-number"></span>
+          <div><span class="order-label">Pesanan</span><strong id="fruit-name"></strong><span id="basket-count" class="basket-count"></span></div>
+        </div>
+        <button id="replay" class="replay" type="button" aria-label="Dengar pesanan"><span class="speaker-icon" aria-hidden="true"></span></button>
+      </div>
+      <div id="progress" class="progress" role="progressbar" aria-label="Pesanan selesai" aria-valuemin="0" aria-valuemax="5" hidden></div>
+      <div id="market" class="market" role="group" aria-label="Peti buah dan keranjang" inert>
+        <div id="fruit-actions"></div>
+      </div>
+      <div id="delivery" class="delivery" hidden><span aria-hidden="true">✓</span> Pesanan siap!</div>
+      <section id="overlay" class="overlay">
+        <h1 id="message">Membuka lapak…</h1>
+        <p id="detail" hidden></p>
+        <button id="recover" type="button" class="primary" hidden>Coba lagi</button>
+      </section>
+      <p id="announcement" class="screen-reader" role="status"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

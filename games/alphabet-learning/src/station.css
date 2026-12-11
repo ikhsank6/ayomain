@@ -1,0 +1,156 @@
+@font-face {
+  font-family: Lilita;
+  src: url('../../../packages/game-kit/src/assets/lilita-one.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: #213255;
+  background: #d9f4f3;
+  --ink: #213255;
+  --gold: #ffca60;
+  --paper: #fff5d6;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+[hidden] { display: none !important; }
+h1, h2, .crate, .target { font-family: Lilita, system-ui, sans-serif; font-weight: 400; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+button:focus-visible { outline: 4px solid #2555a4; outline-offset: 4px; }
+
+.station {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(.65rem, 3vw, 2rem);
+  background:
+    radial-gradient(circle at 80% 15%, #fff1a9 0 2.7rem, transparent 2.8rem),
+    radial-gradient(ellipse at 5% 100%, #68bd86 0 29%, transparent 29.4%),
+    radial-gradient(ellipse at 94% 110%, #83cf96 0 44%, transparent 44.4%),
+    linear-gradient(#ace4f1, #e7f7df 76%, #bddf8c 76%);
+}
+
+.splash, .yard {
+  width: min(100%, 49rem);
+  border: 3px solid #fffef4;
+  border-radius: clamp(1.1rem, 4vw, 2.2rem);
+  background: var(--paper);
+  box-shadow: 0 12px 0 #527f7540, 0 1.4rem 3rem #244d5133;
+  overflow: hidden;
+}
+
+.splash { text-align: center; padding: clamp(1.25rem, 6vw, 3rem); background: #fff5d6ed; }
+.splash .engine { display: block; font-size: clamp(4rem, 15vw, 8rem); }
+.splash h1 { margin: .25rem 0; font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1; }
+.splash p { max-width: 28rem; margin: .75rem auto 1.1rem; font-weight: 650; }
+#setup-message:empty { display: none; }
+.primary, .listen {
+  border: 2px solid var(--ink);
+  border-radius: .9rem;
+  padding: .65rem .9rem;
+  background: var(--gold);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.primary { padding: .7rem 1.4rem; font-size: 1.15rem; }
+.primary:disabled { opacity: .65; }
+.primary:active, .listen:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+.yard { position: relative; padding: clamp(.75rem, 3vw, 1.65rem); }
+.yard-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+.yard-header h1 { margin: 0; font-size: clamp(1.55rem, 5vw, 2.9rem); line-height: 1; }
+.listen { background: #dcecff; min-height: 2.75rem; }
+.platform {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: clamp(.65rem, 3vw, 1.8rem);
+  margin: .9rem 0 .25rem;
+  padding: clamp(.5rem, 2vw, 1rem);
+  border-radius: 1.2rem;
+  background: #f8dead;
+}
+.target {
+  display: grid;
+  place-items: center;
+  width: clamp(3.5rem, 13vw, 7rem);
+  aspect-ratio: 1;
+  border: 3px dashed #2c7977;
+  border-radius: 22%;
+  background: #e5f4d8;
+  color: #205659;
+  font-size: clamp(2.75rem, 10vw, 5.25rem);
+  line-height: 1;
+  text-align: center;
+}
+.target.drop-ready, .target.loaded { border-style: solid; background: #c7f0b6; }
+.target.loaded { animation: load .4s ease-out; }
+.crates { display: flex; justify-content: center; gap: clamp(.4rem, 2vw, 1.15rem); }
+.crate {
+  width: clamp(3.4rem, 15vw, 6rem);
+  aspect-ratio: 1;
+  padding: 0;
+  background: linear-gradient(#ffe8a8 47%, #f1cb83 48% 51%, #ffdf96 52%);
+  border: 3px solid #a05932;
+  border-radius: 16%;
+  box-shadow: inset 0 0 0 4px #ffedc2, 0 5px 0 #a05932;
+  font-size: clamp(2rem, 9vw, 4rem);
+  line-height: 1;
+}
+.crate:not(:disabled):hover { background: #fff0c6; }
+.crate.tried { opacity: .45; }
+.crate.hint:not(:disabled) { background: #d0f4ba; border-color: #276c54; box-shadow: 0 0 0 3px #2c895a; }
+.feedback { min-height: 2.7em; margin: .45rem 0; text-align: center; font-weight: 750; }
+.railway {
+  padding: .35rem 0 1rem;
+  background:
+    linear-gradient(#784b44, #784b44) bottom .45rem left / 100% .2rem no-repeat,
+    repeating-linear-gradient(90deg, #a57861 0 .4rem, transparent .4rem .85rem) bottom / 100% .8rem no-repeat;
+}
+.train { display: flex; align-items: flex-end; justify-content: center; gap: .35rem; }
+.train .engine { font-size: clamp(1.8rem, 8vw, 4.4rem); line-height: 1; }
+.wagons { display: flex; gap: .25rem; padding: 0; margin: 0; list-style: none; }
+.wagons li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(1.55rem, 9vw, 4.15rem);
+  aspect-ratio: 1.3;
+  border: 2px solid #535d86;
+  border-radius: .3rem .3rem .55rem .55rem;
+  background: #d5d9e7;
+  font-size: clamp(.8rem, 4vw, 1.85rem);
+}
+.wagons li::after {
+  content: '';
+  position: absolute;
+  inset: auto 14% -.35rem;
+  height: .35rem;
+  background: radial-gradient(circle at 12% 50%, #354158 0 .16rem, transparent .18rem), radial-gradient(circle at 88% 50%, #354158 0 .16rem, transparent .18rem);
+}
+.wagons .current { border-color: #795517; background: #ffe27f; }
+.wagons .full { border-color: #2d695d; background: #a9e3c6; animation: load .4s ease-out; }
+progress { display: block; width: 100%; height: .65rem; margin-top: .65rem; accent-color: #2d8063; }
+.break { position: absolute; inset: 0; display: grid; place-items: center; background: #fff5d6f2; font-size: clamp(1.3rem, 6vw, 2rem); }
+.parcel { position: fixed; z-index: 2; display: grid; place-items: center; font-size: clamp(1.75rem, 6vw, 3.6rem); pointer-events: none; }
+.departing .train { animation: depart .65s ease-in both; }
+.is-paused .train { animation-play-state: paused; }
+@keyframes depart { to { transform: translateX(-115%); } }
+@keyframes load { 50% { transform: translateY(-.35rem) scale(1.08); } }
+
+@media (min-width: 550px) and (min-height: 400px) {
+  .platform { grid-template-columns: 1fr 2fr; }
+}
+@media (max-height: 480px) {
+  .station { padding: .45rem; }
+  .yard { padding: .65rem; }
+  .platform { grid-template-columns: 1fr 2fr; margin-top: .45rem; }
+  .target, .crate { width: clamp(3rem, 12vh, 5rem); font-size: clamp(2rem, 9vh, 3rem); }
+  .feedback { min-height: 1.5em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .target.loaded, .wagons .full, .departing .train { animation: none; }
+}

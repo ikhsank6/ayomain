@@ -1,0 +1,1 @@
+{"id":"counting-fruits","name":"Masukkan Tiga Pisang","version":"1.4.0","engine":"three","entry":"index.html","orientation":"any","minAge":3,"maxAge":5,"maxScore":500,"levels":5,"sdkVersion":"1.0.0","capabilities":["audio","touch","progress-reporting","fullscreen"]}

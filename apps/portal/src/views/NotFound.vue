@@ -1,0 +1,1 @@
+<template><section class="wrap interior"><div class="state"><h1>Halaman tidak tersedia</h1><p>Halaman mungkin berpindah atau aksesnya dibatasi.</p><RouterLink class="btn primary" to="/">Kembali ke Beranda</RouterLink></div></section></template>

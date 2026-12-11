@@ -1,0 +1,369 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('./assets/lilita-one.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  color: #352d24;
+  background: #395740;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  font-weight: 700;
+  --forest: #244d39;
+  --paper: #fff2d6;
+  --wood: #76583a;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+
+#game {
+  position: relative;
+  height: 100svh;
+  isolation: isolate;
+  overflow: hidden;
+  background: #719772 url('./assets/orchard-market.webp') center 51% / cover no-repeat;
+}
+
+.splash {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 60px clamp(24px, 7vw, 130px);
+  background: linear-gradient(90deg, #182c27a0, #243d311f 55%, transparent 73%);
+}
+
+.splash-copy {
+  max-width: 59%;
+}
+
+.splash h1 {
+  margin: 0 0 clamp(22px, 5vh, 46px);
+  color: #ffcb58;
+  font: 400 clamp(3.45rem, 8.7vw, 10rem) / .84 'Lilita One', Georgia, serif;
+  text-wrap: balance;
+  -webkit-text-stroke: .045em #203b2b;
+  paint-order: stroke fill;
+  text-shadow: 0 .055em 0 #593724, 0 .085em 0 #233b2d;
+}
+
+.splash h1 span {
+  display: block;
+  margin: 0 0 .32em;
+  color: #fff4d7;
+  font-size: .46em;
+  line-height: 1;
+}
+
+.primary.start-game {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  min-height: clamp(58px, 9vh, 76px);
+  padding: 0 clamp(22px, 3vw, 34px);
+  border: 2px solid #143626;
+  border-radius: 8px 14px 9px 15px;
+  background: #2a6848;
+  color: #fff3d3;
+  font: 400 clamp(1.28rem, 3vw, 2rem) / 1 'Lilita One', Georgia, serif;
+  box-shadow: inset 0 2px 0 #ffffff3f, 0 5px 0 #173b2c, 0 9px 15px #311d246e;
+}
+
+.start-game::before {
+  width: 16px;
+  height: 21px;
+  background: #ffd276;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+
+.start-game:active {
+  transform: translateY(2px);
+}
+
+.market-hud {
+  position: absolute;
+  z-index: 2;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px 5px 5px;
+  border: 2px solid #422c1c;
+  border-radius: 13px;
+  background: #815330;
+  color: #fff2d5;
+  box-shadow: inset 0 2px #d5a4699c, 0 4px 0 #42301d, 0 5px 12px #211c1f54;
+}
+
+.order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.04;
+}
+
+.order-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(40px, 6.3vh, 59px);
+  aspect-ratio: 1;
+  border: 2px solid #4e3321;
+  border-radius: 8px;
+  background: #ffd98a;
+  color: #4c321c;
+  font: 400 clamp(1.6rem, 5vh, 2.45rem) / 1 'Lilita One', Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-label {
+  display: block;
+  margin-bottom: .21em;
+  font-size: .74rem;
+  color: #ffe1ae;
+}
+
+.order strong {
+  font: 400 clamp(1.24rem, 3vh, 1.72rem) / 1 'Lilita One', Georgia, serif;
+}
+
+.order.delivered .order-number {
+  color: #fff7e6;
+  background: var(--forest);
+  border-color: #193e2d;
+}
+
+.progress {
+  position: absolute;
+  bottom: max(13px, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #fff4d08c;
+  border-radius: 18px;
+  background: #294b36;
+}
+
+.progress span {
+  width: clamp(9px, 1.25vw, 12px);
+  aspect-ratio: 1;
+  border: 1px solid #ffe2ae;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.progress .sent {
+  background: #ffd374;
+}
+
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #fff9de; outline-offset: 3px; }
+button:disabled { cursor: default; }
+
+.basket-count {
+  display: block;
+  margin-top: .15em;
+  color: #ffe2ac;
+  font-size: clamp(.68rem, 1.7vw, .9rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.basket-count.is-full { color: #d4f3ae; }
+.basket-count.is-over { color: #ffb3a8; }
+
+.replay {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: #fff2d5;
+  background: #573c27;
+  border: 1px solid #c69558;
+  border-radius: 7px;
+}
+
+.replay:active:not(:disabled) { background: #3b291b; }
+.replay:disabled { opacity: .55; }
+
+.speaker-icon {
+  position: relative;
+  width: 25px;
+  height: 21px;
+}
+
+.speaker-icon::before {
+  position: absolute;
+  inset: 1px 10px 1px 0;
+  background: currentColor;
+  clip-path: polygon(0 30%, 37% 30%, 100% 0, 100% 100%, 37% 70%, 0 70%);
+  content: "";
+}
+
+.speaker-icon::after {
+  position: absolute;
+  inset: 1px 0 1px 11px;
+  border-right: 3px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.market {
+  position: absolute;
+  inset: 78px 0 47px;
+}
+
+#game:not(.is-playing) .market { visibility: hidden; }
+
+#game.is-playing {
+  background-position: 52% bottom;
+  background-size: auto 240%;
+}
+
+#game.is-playing::before {
+  position: absolute;
+  inset: 0;
+  background: #443e2d39;
+  content: '';
+}
+
+.market canvas,
+#fruit-actions {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#fruit-actions { pointer-events: none; }
+
+.fruit {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fruit:active:not(:disabled) { background: #fff6cf3b; }
+.fruit:focus-visible {
+  z-index: 1;
+  outline: 3px solid #173d71;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px #fff6d6;
+}
+
+.fruit.overfilled::after {
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed #8e421e;
+  border-radius: 50%;
+  content: "";
+}
+
+.delivery {
+  position: absolute;
+  bottom: clamp(48px, 8vh, 78px);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  padding: .61em 1em;
+  border: 1px solid #173c28;
+  border-radius: 12px;
+  background: var(--forest);
+  color: #fff5e0;
+  font-size: clamp(1em, 3vw, 1.45em);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.delivery span { color: #ffdb95; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 20px;
+  background: #26382aeb;
+  color: #fff1d4;
+  text-align: center;
+}
+
+.overlay h1 {
+  margin: 0;
+  font: 400 clamp(1.75rem, 5vw, 3.4rem) / 1 'Lilita One', Georgia, serif;
+}
+
+.overlay p { margin: 0; max-width: 34ch; line-height: 1.45; }
+.primary {
+  min-height: 56px;
+  padding: 0 21px;
+  border: 1px solid #153b29;
+  border-bottom-width: 4px;
+  border-radius: 10px;
+  background: var(--forest);
+  color: #fff5e0;
+}
+
+.screen-reader {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (orientation: portrait) {
+  #game { background-position: 68% center; }
+  #game.is-playing { background-size: auto 210%; }
+  .splash {
+    align-items: flex-end;
+    padding: 0 19px max(72px, 14vh);
+    background: linear-gradient(0deg, #14281fea, #20392b80 43%, transparent 66%);
+  }
+  .splash-copy { max-width: 100%; }
+  .splash h1 { font-size: clamp(3.6rem, 17vw, 7rem); }
+}
+
+@media (max-width: 600px) {
+  .progress {
+    left: max(12px, env(safe-area-inset-left));
+    transform: none;
+  }
+  .market { bottom: 61px; }
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .splash { padding-block: 52px 16px; }
+  .splash h1 { margin-bottom: 16px; font-size: clamp(2.8rem, 14vh, 4.8rem); }
+  .market-hud { top: 6px; padding-block: 2px; }
+  .market { inset-block: 53px 35px; }
+  .progress { bottom: 6px; }
+  .delivery { bottom: 41px; }
+}

@@ -1,0 +1,83 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('./assets/lilita-one.woff2') format('woff2');
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: #352d24; background: #395740; font: 700 16px "Trebuchet MS", system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid #173d71; outline-offset: 3px; }
+button:disabled { cursor: default; }
+
+/* Each game sets its own background image on #game. */
+#game { position: relative; height: 100svh; overflow: hidden; isolation: isolate; background: #719772 center bottom / cover no-repeat; }
+
+.splash { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; padding: 60px clamp(24px, 7vw, 130px); background: linear-gradient(90deg, #182c27b0, #243d3130 55%, transparent 73%); }
+.splash-copy { max-width: 59%; }
+.splash h1 {
+  margin: 0 0 18px; color: #ffcb58; font: 400 clamp(3.2rem, 8vw, 8.5rem) / .92 'Lilita One', Georgia, serif; text-wrap: balance;
+  -webkit-text-stroke: .045em #203b2b; paint-order: stroke fill; text-shadow: 0 .055em 0 #593724, 0 .085em 0 #233b2d;
+}
+.splash p { max-width: 26ch; margin: 0 0 clamp(18px, 4vh, 34px); color: #fff4d7; font-size: clamp(1.05rem, 2.2vw, 1.5rem); text-shadow: 0 2px 3px #14281f; }
+.start-game {
+  display: inline-flex; align-items: center; gap: 13px; min-height: clamp(58px, 9vh, 76px); padding: 0 clamp(26px, 4vw, 44px);
+  border: 2px solid #143626; border-radius: 8px 14px 9px 15px; background: #2a6848; color: #fff3d3;
+  font: 400 clamp(1.4rem, 3vw, 2rem) / 1 'Lilita One', Georgia, serif; box-shadow: inset 0 2px 0 #ffffff3f, 0 5px 0 #173b2c, 0 9px 15px #311d246e;
+}
+.start-game::before { content: ''; width: 16px; height: 21px; background: #ffd276; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.start-game:active { transform: translateY(2px); }
+
+.board {
+  position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 128px); padding: 7px 9px 7px 16px;
+  border: 2px solid #422c1c; border-radius: 13px; background: #815330; color: #fff2d5; text-align: center;
+  box-shadow: inset 0 2px #d5a4699c, 0 4px 0 #42301d, 0 5px 12px #211c1f54;
+}
+.board h2 { margin: 0; font: 400 clamp(1.15rem, 3.4vw, 2rem) / 1.1 'Lilita One', Georgia, serif; }
+.board p { margin: 3px 0 0; max-width: 40ch; color: #ffe1ae; font-size: clamp(.72rem, 1.8vw, .95rem); line-height: 1.25; }
+.replay { display: grid; place-items: center; flex: none; width: 56px; height: 56px; padding: 0; color: #fff2d5; background: #573c27; border: 1px solid #c69558; border-radius: 8px; }
+.replay:disabled { opacity: .55; }
+.board .finale { flex: none; min-height: 44px; padding: .45em .75em; font-size: clamp(.9rem, 2.5vw, 1.1rem); }
+.speaker-icon { position: relative; width: 25px; height: 21px; }
+.speaker-icon::before { content: ""; position: absolute; inset: 1px 10px 1px 0; background: currentColor; clip-path: polygon(0 30%, 37% 30%, 100% 0, 100% 100%, 37% 70%, 0 70%); }
+.speaker-icon::after { content: ""; position: absolute; inset: 1px 0 1px 11px; border-right: 3px solid currentColor; border-radius: 50%; }
+
+.stage { position: absolute; inset: 0; }
+#game:not(.is-playing) .stage { visibility: hidden; }
+.stage canvas, .actions { position: absolute; inset: 0; width: 100%; height: 100%; }
+.actions { pointer-events: none; }
+.actions button { position: absolute; padding: 0; border: 0; border-radius: 26%; transform: translate(-50%, -50%); background: transparent; pointer-events: auto; }
+.actions button:active:not(:disabled) { background: #fff6cf3b; }
+.actions button:focus-visible { outline-offset: -4px; box-shadow: inset 0 0 0 6px #fff6d6; }
+.actions button.hinted { outline: 5px dashed #fff6d6; outline-offset: 2px; box-shadow: 0 0 0 11px #7a4a1c99; }
+
+.progress {
+  position: absolute; z-index: 1; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 7px; padding: 8px 12px; border: 1px solid #fff4d08c; border-radius: 18px; background: #294b36;
+}
+.progress span { width: 11px; height: 11px; border: 1px solid #ffe2ae; border-radius: 50%; }
+.progress span.done { background: #ffd374; }
+
+.overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; padding: 20px; background: #26382aeb; color: #fff1d4; text-align: center; }
+.overlay h1 { margin: 0; font: 400 clamp(1.75rem, 5vw, 3.4rem) / 1 'Lilita One', Georgia, serif; }
+.overlay p { margin: 0; max-width: 34ch; line-height: 1.45; }
+.primary { min-height: 56px; padding: 0 21px; border: 1px solid #153b29; border-bottom-width: 4px; border-radius: 10px; background: #244d39; color: #fff5e0; }
+.screen-reader { position: fixed; inset: 0 auto auto 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (orientation: portrait) {
+  .splash { align-items: flex-end; padding: 0 19px max(72px, 14vh); background: linear-gradient(0deg, #14281fea, #20392b80 43%, transparent 66%); }
+  .splash-copy { max-width: 100%; }
+  .splash h1 { font-size: clamp(3.4rem, 16vw, 7rem); }
+  .board { top: max(76px, calc(env(safe-area-inset-top) + 68px)); max-width: calc(100% - 20px); }
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .splash { padding-block: 40px 14px; }
+  .splash h1 { margin-bottom: 10px; font-size: clamp(2.6rem, 14vh, 4.2rem); }
+  .splash p { margin-bottom: 12px; font-size: 1rem; }
+  .board { top: 6px; padding-block: 3px; }
+  .board p { display: none; }
+  .progress { bottom: 5px; }
+}

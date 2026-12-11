@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kenali Huruf</title>
+  </head>
+  <body>
+    <main class="station">
+      <section class="splash" id="splash">
+        <span class="engine" aria-hidden="true">🚂</span>
+        <h1>Kenali Huruf</h1>
+        <p>Isi kereta dengan huruf dan barang untuk dibawa pulang!</p>
+        <button class="primary" id="start" type="button" disabled>Mulai bermain</button>
+        <p id="setup-message" role="status">Menyiapkan kereta…</p>
+      </section>
+
+      <section class="yard" id="yard" hidden>
+        <header class="yard-header">
+          <h1 id="prompt">Isi gerbong</h1>
+          <button class="listen" id="listen" type="button"><span aria-hidden="true">🔊</span> Dengar</button>
+        </header>
+
+        <div class="platform">
+          <div class="target" id="target" aria-hidden="true"></div>
+          <div class="crates" id="crates" aria-label="Pilihan huruf"></div>
+        </div>
+        <p class="feedback" id="feedback" role="status"></p>
+
+        <div class="railway">
+          <div class="train">
+            <span class="engine" aria-hidden="true">🚂</span>
+            <ol class="wagons" id="wagons" aria-label="Muatan kereta"></ol>
+          </div>
+        </div>
+        <progress id="progress" aria-label="Gerbong terisi"></progress>
+        <section class="break" id="pause" hidden><h2>Istirahat sebentar</h2></section>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

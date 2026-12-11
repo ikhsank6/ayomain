@@ -1,0 +1,26 @@
+name: AyoMain CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  platform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - run: bun run --bun --cwd e2e playwright install --with-deps chromium
+      - run: bun run e2e
+        env:
+          E2E_SERVER_COMMAND: bun run start
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-traces
+          path: e2e/test-results
