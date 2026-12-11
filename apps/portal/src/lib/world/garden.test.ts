@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { growGarden, newGarden, plantStage, plotPositions, useGardenAction } from './garden'
+import { fieldPlotAt, growGarden, newGarden, plantStage, plotPlant, plotPositions, useGardenAction } from './garden'
 
 test('each of the three beds has four independent plots', () => {
   expect(plotPositions).toHaveLength(12)
@@ -38,4 +38,24 @@ test('growth counts active intervals once and starts after watering', () => {
   expect(garden.plots[0]?.remainingMs).toBe(41_000)
   growGarden(garden, 100_000, 101_000)
   expect(garden.plots[0]?.remainingMs).toBe(40_000)
+})
+
+test('a player can open independent meadow plots without changing the saved beds', () => {
+  const garden = newGarden()
+  expect(fieldPlotAt(5.19, 8.24)).toBe('5,8')
+  expect(fieldPlotAt(3, 8)).toBeUndefined()
+  expect(useGardenAction(garden, { type: 'hoe', plot: '2,8' }, 0)).toBe(false)
+  expect(useGardenAction(garden, { type: 'plant', plot: '5,8', crop: 'carrot' }, 0)).toBe(false)
+  expect(useGardenAction(garden, { type: 'hoe', plot: '5,8' }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'hoe', plot: '7,9' }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'hoe', plot: '5,8' }, 0)).toBe(false)
+  expect(useGardenAction(garden, { type: 'plant', plot: '5,8', crop: 'carrot' }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'water', plot: '5,8' }, 1_000)).toBe(true)
+  expect(growGarden(garden, 1_000, 37_000)).toBe(true)
+  expect(useGardenAction(garden, { type: 'harvest', plot: '5,8' }, 37_000)).toBe(true)
+  expect(plotPlant(garden, '5,8')).toBeNull()
+  expect(plotPlant(garden, '7,9')).toBeNull()
+  expect(plotPlant(garden, '6,8')).toBeUndefined()
+  expect(garden.plots).toEqual(newGarden().plots)
+  expect(garden.basket.carrot).toBe(1)
 })

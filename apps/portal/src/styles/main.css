@@ -29,6 +29,7 @@
   --radius: 21px;
 }
 * { box-sizing: border-box; }
+html, body { touch-action: manipulation; }
 body { margin: 0; min-width: 320px; }
 #app { display: flex; flex-direction: column; min-height: 100svh; }
 main { flex: 1; }

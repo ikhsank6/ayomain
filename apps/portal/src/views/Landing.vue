@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Droplets, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, Sprout, UsersRound, X } from 'lucide-vue-next'
+import { Droplets, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, ShoppingBasket, Sprout, UsersRound, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import WorldJoystick from '../components/WorldJoystick.vue'
+import WorldMinimap from '../components/WorldMinimap.vue'
 import { places, type Place } from '../lib/world/places'
-import { crops, gardenEntrance, plantStage, type Crop, type GardenAction } from '../lib/world/garden'
+import { crops, gardenEntrance, plantStage, plotPlant, type Crop, type GardenAction, type GardenPlot, type GardenTool } from '../lib/world/garden'
+import type { AvatarPose, WorldPoint } from '../lib/world/minimap'
 import { useGarden } from '../lib/world/use-garden'
 import type { Marker, WorldControls } from '../lib/world/scene'
 import '../styles/landing.css'
@@ -15,22 +17,43 @@ const menu = ref<HTMLDialogElement>()
 const seedPicker = ref<HTMLDialogElement>()
 const markers = shallowRef<Marker[]>([])
 const avatarMarker = shallowRef<Marker>()
+const avatarPose = shallowRef<AvatarPose>({ x: -0.55, z: 4.6, heading: 0 })
 const gardenMarker = shallowRef<Marker>()
 const nearby = shallowRef<Place>()
-const nearbyPlot = ref<number>()
+const nearbyPlot = ref<GardenPlot>()
+const targetLocationId = ref<string>()
 const state = ref<'loading' | 'ready' | 'fallback'>('loading')
 const mapOpen = ref(false)
 const menuOpen = ref(false)
-const seedPlot = ref<number>()
+const seedPlot = ref<GardenPlot>()
+const seedsOpen = ref(false)
+const tool = ref<GardenTool>()
+const selectedCrop = ref<Crop>()
 const savingGarden = ref(false)
 const gardenNotice = ref('')
 const { garden, temporary, act } = useGarden(() =>
-  state.value === 'ready' && !menuOpen.value && seedPlot.value === undefined,
+  state.value === 'ready' && !menuOpen.value && !seedsOpen.value,
 )
-const plant = computed(() => garden.value.plots[nearbyPlot.value ?? -1] ?? null)
+const plant = computed(() => nearbyPlot.value === undefined ? undefined : plotPlant(garden.value, nearbyPlot.value))
 const stage = computed(() => plantStage(plant.value))
 const basketCount = computed(() => garden.value.basket.tomato + garden.value.basket.carrot)
+const nearbyLocationId = computed(() => nearby.value?.slug ?? (nearbyPlot.value !== undefined ? 'garden' : undefined))
 const cropChoices = Object.keys(crops) as Crop[]
+const tools = [
+  { id: 'hoe', label: 'Cangkul', choose: 'Pilih cangkul', icon: Shovel, hint: 'Ketuk rumput bergaris untuk membuka petak.' },
+  { id: 'seed', label: 'Bibit', choose: 'Pilih bibit', icon: Sprout, hint: 'Ketuk tanah yang sudah dicangkul untuk menanam.' },
+  { id: 'water', label: 'Siram', choose: 'Pilih penyiram', icon: Droplets, hint: 'Ketuk petak berisi bibit untuk menyiram.' },
+  { id: 'harvest', label: 'Panen', choose: 'Pilih keranjang panen', icon: ShoppingBasket, hint: 'Ketuk tanaman yang sudah matang untuk memanen.' },
+] as const
+const toolbarVisible = computed(() => !mapOpen.value && (tool.value || nearbyPlot.value !== undefined ||
+  (avatarPose.value.x > 1 && avatarPose.value.x < 10.5 && avatarPose.value.z > 5 && avatarPose.value.z < 13)))
+const toolHint = computed(() => tools.find(item => item.id === tool.value)?.hint)
+const plotAction = computed(() => {
+  const expected = { grass: 'hoe', empty: 'seed', seed: 'water', ripe: 'harvest', sprout: undefined, leafy: undefined } as const
+  const action = expected[stage.value]
+  return !tool.value || tool.value === action ? action : undefined
+})
+const actionLabels = { hoe: 'Cangkul tanah', seed: 'Tanam', water: 'Siram', harvest: 'Panen' }
 const market = places.find(place => place.slug === 'counting-fruits')!
 let world: WorldControls | undefined
 let disposed = false
@@ -50,6 +73,7 @@ function fallback() {
   world?.dispose()
   world = undefined
   nearby.value = undefined
+  nearbyPlot.value = undefined
   mapOpen.value = false
   state.value = 'fallback'
 }
@@ -62,6 +86,10 @@ onMounted(async () => {
     world = mountWorld(mapHost.value, {
       layout: points => { markers.value = points },
       avatarMarker: marker => { avatarMarker.value = marker },
+      avatarPose: pose => {
+        avatarPose.value = pose
+        if (!pose.target) targetLocationId.value = undefined
+      },
       gardenMarker: marker => { gardenMarker.value = marker },
       nearbyPlot: index => { nearbyPlot.value = index },
       usePlot,
@@ -103,14 +131,25 @@ function steer(x: number, y: number) {
   world?.steer(x, y)
 }
 
-function visitGarden() {
+function navigateTo(point: WorldPoint, locationId?: string) {
   if (mapOpen.value) toggleMap()
-  world?.walkTo(gardenEntrance.x, gardenEntrance.z)
+  if (locationId && locationId !== 'garden') equipTool()
+  targetLocationId.value = locationId
+  world?.walkTo(point.x, point.z)
+}
+
+function visitGarden() {
+  navigateTo(gardenEntrance, 'garden')
 }
 
 function visitMarket() {
-  if (mapOpen.value) toggleMap()
-  world?.walkTo(market.entrance[0], market.entrance[1])
+  navigateTo({ x: market.entrance[0], z: market.entrance[1] }, market.slug)
+}
+
+function showGardenNotice(notice: string) {
+  gardenNotice.value = notice
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => { gardenNotice.value = '' }, 3_200)
 }
 
 async function changeGarden(action: GardenAction, notice = '') {
@@ -118,42 +157,65 @@ async function changeGarden(action: GardenAction, notice = '') {
   savingGarden.value = true
   try {
     const changed = await act(action)
-    if (changed && notice && !disposed) {
-      gardenNotice.value = notice
-      clearTimeout(noticeTimer)
-      noticeTimer = setTimeout(() => { gardenNotice.value = '' }, 3_200)
+    if (changed && !disposed) {
+      if (action.type !== 'deliver') world?.playGardenEffect(action.type === 'plant' ? 'seed' : action.type, action.plot)
+      if (notice) showGardenNotice(notice)
     }
   } finally { savingGarden.value = false }
 }
 
-function usePlot() {
-  const plot = nearbyPlot.value
-  if (plot === undefined || savingGarden.value || seedPlot.value !== undefined) return
-  if (stage.value === 'empty') {
-    seedPlot.value = plot
-    seedPicker.value?.showModal()
-    world?.pause(true)
-  } else if (stage.value === 'seed') {
+function equipTool(next?: GardenTool) {
+  tool.value = next
+  world?.selectGardenTool(next)
+}
+
+function openSeedPicker(plot?: GardenPlot) {
+  seedPlot.value = plot
+  seedsOpen.value = true
+  seedPicker.value?.showModal()
+  world?.pause(true)
+}
+
+function chooseTool(next: GardenTool) {
+  if (next === 'seed') openSeedPicker()
+  else equipTool(tool.value === next ? undefined : next)
+}
+
+function usePlot(plot = nearbyPlot.value) {
+  if (plot === undefined || savingGarden.value || seedsOpen.value || mapOpen.value) return
+  const current = plotPlant(garden.value, plot)
+  const phase = plantStage(current)
+  if (phase === 'grass' && typeof plot === 'string' && tool.value === 'hoe') {
+    void changeGarden({ type: 'hoe', plot }, 'Tanah siap ditanami. Pilih bibit!')
+  } else if (phase === 'empty' && tool.value === 'seed' && selectedCrop.value) {
+    void changeGarden({ type: 'plant', plot, crop: selectedCrop.value }, 'Bibit ditanam. Pilih penyiram!')
+  } else if (phase === 'empty' && !tool.value) {
+    openSeedPicker(plot)
+  } else if (phase === 'seed' && (!tool.value || tool.value === 'water')) {
     void changeGarden({ type: 'water', plot }, 'Tanah sudah disiram. Lihat tunasnya!')
-  } else if (stage.value === 'ripe' && plant.value) {
-    void changeGarden({ type: 'harvest', plot }, crops[plant.value.crop].name + ' masuk keranjang.')
+  } else if (phase === 'ripe' && current && (!tool.value || tool.value === 'harvest')) {
+    void changeGarden({ type: 'harvest', plot }, crops[current.crop].name + ' masuk keranjang.')
   }
 }
 
-async function plantSeed(crop: Crop) {
-  if (seedPlot.value === undefined) return
-  await changeGarden({ type: 'plant', plot: seedPlot.value, crop })
+function pickSeed(crop: Crop) {
+  const plot = seedPlot.value
+  selectedCrop.value = crop
   seedPicker.value?.close()
+  if (plot === undefined) equipTool('seed')
+  else void changeGarden({ type: 'plant', plot, crop })
 }
 
 function closeSeedPicker() {
   seedPlot.value = undefined
+  seedsOpen.value = false
   world?.pause(false)
   mapHost.value?.querySelector('canvas')?.focus({ preventScroll: true })
 }
 
 function reset() {
   if (mapOpen.value) toggleMap()
+  equipTool()
   world?.reset()
   menu.value?.close()
 }
@@ -199,9 +261,30 @@ function isVisible(point?: Marker) {
 
       <span v-if="mapOpen && avatarMarker" class="world-avatar" :style="{ left: avatarMarker.x + '%', top: avatarMarker.y + '%' }" aria-hidden="true">Kamu</span>
 
+      <WorldMinimap
+        :pose="avatarPose"
+        :nearby-id="nearbyLocationId"
+        :target-id="targetLocationId"
+        :disabled="menuOpen || seedsOpen"
+        @navigate="navigateTo"
+      />
+
       <div class="world-controls">
-        <WorldJoystick class="world-touch-control" :disabled="menuOpen || seedPlot !== undefined" @steer="steer" />
+        <WorldJoystick class="world-touch-control" :area="mapHost" :disabled="menuOpen || seedsOpen" @steer="steer" />
         <p><Keyboard :size="18" aria-hidden="true" /> WASD atau panah</p>
+      </div>
+
+      <div v-if="toolbarVisible" class="world-farm-dock">
+        <p v-if="toolHint" class="world-farm-hint">{{ toolHint }}</p>
+        <div class="world-farm-tools" role="group" aria-label="Peralatan kebun">
+          <button v-for="item in tools" :key="item.id" class="world-farm-tool" type="button"
+            :aria-label="item.choose" :aria-pressed="item.id === tool" :aria-haspopup="item.id === 'seed' ? 'dialog' : undefined"
+            @click="chooseTool(item.id)">
+            <span v-if="item.id === 'seed' && tool === 'seed' && selectedCrop" class="world-farm-seed" aria-hidden="true">{{ crops[selectedCrop].icon }}</span>
+            <component :is="item.icon" v-else :size="21" aria-hidden="true" />
+            <span>{{ item.id === 'seed' && tool === 'seed' && selectedCrop ? crops[selectedCrop].name : item.label }}</span>
+          </button>
+        </div>
       </div>
 
       <div v-if="basketCount" class="world-harvest" aria-label="Keranjang panen">
@@ -211,7 +294,7 @@ function isVisible(point?: Marker) {
       </div>
       <p v-if="gardenNotice" class="world-garden-notice" role="status">{{ gardenNotice }}</p>
 
-      <div v-if="nearby || nearbyPlot !== undefined" class="world-actions">
+      <div v-if="nearby || (nearbyPlot !== undefined && !mapOpen)" class="world-actions" :class="{ 'world-actions--farming': toolbarVisible }">
         <button v-if="nearby?.slug === 'counting-fruits' && basketCount" type="button" class="world-enter world-garden-action" :disabled="savingGarden"
           @click="changeGarden({ type: 'deliver' }, 'Hasil panen dipajang di Lapak Buah!')">
           Taruh hasil panen
@@ -219,16 +302,15 @@ function isVisible(point?: Marker) {
         <RouterLink v-if="nearby" class="world-enter" :to="gameRoute(nearby)">
           <Play :size="18" fill="currentColor" aria-hidden="true" /> Masuk {{ nearby.name }} <kbd>Enter</kbd>
         </RouterLink>
-        <div v-if="nearbyPlot !== undefined" class="world-garden-prompt" :aria-label="'Petak ' + (nearbyPlot + 1)">
+        <div v-if="nearbyPlot !== undefined && !mapOpen" class="world-garden-prompt">
           <small v-if="temporary">Kebun tersimpan selama halaman terbuka.</small>
-          <button v-if="stage === 'empty' || stage === 'seed' || stage === 'ripe'" type="button" class="world-enter world-garden-action" :disabled="savingGarden"
-            :aria-keyshortcuts="nearby ? undefined : 'Enter'" @click="usePlot">
-            <Sprout v-if="stage === 'empty'" :size="18" aria-hidden="true" />
-            <Droplets v-else-if="stage === 'seed'" :size="18" aria-hidden="true" />
-            <Shovel v-else :size="18" aria-hidden="true" />
-            {{ stage === 'empty' ? 'Tanam' : stage === 'seed' ? 'Siram' : 'Panen' }} <kbd v-if="!nearby" aria-hidden="true">Enter</kbd>
+          <button v-if="plotAction" type="button" class="world-enter world-garden-action" :disabled="savingGarden"
+            :aria-keyshortcuts="nearby ? undefined : 'Enter'" @click="usePlot()">
+            <component :is="tools.find(item => item.id === plotAction)?.icon" :size="18" aria-hidden="true" />
+            {{ actionLabels[plotAction] }} <kbd v-if="!nearby" aria-hidden="true">Enter</kbd>
           </button>
-          <div v-else-if="plant" class="world-garden-growing">{{ crops[plant.crop].icon }} {{ crops[plant.crop].name }} sedang tumbuh</div>
+          <div v-else-if="plant && (stage === 'sprout' || stage === 'leafy')" class="world-garden-growing">{{ crops[plant.crop].icon }} {{ crops[plant.crop].name }} sedang tumbuh</div>
+          <div v-else-if="plant && stage === 'ripe'" class="world-garden-growing">{{ crops[plant.crop].icon }} {{ crops[plant.crop].name }} siap dipanen</div>
         </div>
       </div>
     </template>
@@ -259,7 +341,7 @@ function isVisible(point?: Marker) {
         <button type="button" class="world-hud-button" aria-label="Tutup pilihan benih" @click="seedPicker?.close()"><X :size="19" aria-hidden="true" /></button>
       </div>
       <div class="world-seeds">
-        <button v-for="crop in cropChoices" :key="crop" type="button" :autofocus="crop === 'tomato'" :disabled="savingGarden" @click="plantSeed(crop)">
+        <button v-for="crop in cropChoices" :key="crop" type="button" :autofocus="crop === (selectedCrop ?? 'tomato')" :disabled="savingGarden" @click="pickSeed(crop)">
           <span aria-hidden="true">{{ crops[crop].icon }}</span>
           {{ crops[crop].name }}
         </button>

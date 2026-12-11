@@ -17,6 +17,7 @@
   height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   color: var(--world-ink);
   background: radial-gradient(ellipse at 62% 42%, #afd98a, #86be75);
 }
@@ -172,6 +173,60 @@
 .world-harvest button { display: block; min-height: 31px; margin-top: 2px; font-size: .72rem; text-decoration: underline; text-underline-offset: 2px; }
 .world-garden-notice { position: absolute; z-index: 2; left: 50%; top: calc(var(--hud-top) + 54px); width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); text-align: center; }
 
+.world-farm-dock {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: var(--hud-bottom);
+  display: grid;
+  gap: 5px;
+  width: 254px;
+  transform: translateX(-50%);
+}
+.world-farm-hint {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--hud-dark);
+  color: var(--hud-light);
+  font-size: .71rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+.world-farm-tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--hud-edge);
+  border-radius: 13px;
+  background: var(--hud-dark);
+  box-shadow: 0 4px 0 #12352fc0, inset 0 1px #e2f4ce3b;
+}
+.world-farm-tool {
+  display: grid;
+  min-height: 48px;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 4px 1px;
+  border: 1px solid #82ad926e;
+  border-radius: 8px;
+  background: #285b46;
+  color: var(--hud-light);
+  font-size: .72rem;
+  font-weight: 850;
+  line-height: 1;
+}
+.world-farm-tool:hover { background: #346e54; }
+.world-farm-tool[aria-pressed="true"] { border-color: #99783a; background: #f8e5ab; color: #294637; }
+.world-farm-tool:focus-visible { outline-color: #fff1ae; }
+.world-farm-seed { font-size: 18px; line-height: 21px; }
+.world-actions--farming { bottom: calc(var(--hud-bottom) + 68px); }
+.world-farm-dock:has(.world-farm-hint) ~ .world-actions--farming { bottom: calc(var(--hud-bottom) + 109px); }
+
 .world-status {
   position: absolute;
   top: 50%;
@@ -280,6 +335,21 @@
     line-height: 1.2;
   }
   .world-enter kbd { display: none; }
+}
+
+@media (max-width: 650px), (pointer: coarse) {
+  .world-garden-notice { top: calc(var(--hud-top) + 172px); z-index: 4; }
+}
+
+@media (pointer: coarse) {
+  .world-farm-dock {
+    left: auto;
+    right: var(--hud-right);
+    width: min(225px, calc(100% - var(--hud-left) - var(--hud-right) - var(--world-joystick-size) - 7px));
+    transform: none;
+  }
+  .world-farm-tools { gap: 3px; }
+  .world-farm-tool { font-size: .65rem; }
 }
 
 @media (pointer: coarse) and (max-height: 450px) {

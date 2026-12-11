@@ -44,6 +44,22 @@ test('touch joystick steers diagonally and stops when the touch ends or is cance
     await expect.poll(async () => (await position()).x).toBeLessThan(restart.x - 0.5)
     await touch('touchCancel')
     await expectStopped()
+
+    const floatStart = { x: bounds.x + 230, y: bounds.y - 160 }
+    const beforeFloat = await position()
+    await touch('touchStart', floatStart)
+    await touch('touchMove', { x: floatStart.x + 56, y: floatStart.y - 36 })
+    await expect(joystick).toHaveClass(/world-joystick--active/)
+    await expect(joystick).toHaveClass(/world-joystick--floating/)
+    const floatingBox = (await joystick.boundingBox())!
+    expect(Math.abs(floatingBox.x + floatingBox.width / 2 - floatStart.x)).toBeLessThan(8)
+    expect(Math.abs(floatingBox.y + floatingBox.height / 2 - floatStart.y)).toBeLessThan(8)
+    await expect.poll(async () => {
+      const current = await position()
+      return current.x > beforeFloat.x + 0.5 && current.y < beforeFloat.y - 0.2
+    }).toBe(true)
+    await touch('touchEnd')
+    await expectStopped()
   } finally {
     await session.detach()
   }

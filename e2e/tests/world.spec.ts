@@ -40,5 +40,34 @@ test('the landing page can launch a game on a browser without WebGL', async ({ p
   await page.goto('/')
   await page.getByRole('link', { name: 'Mainkan Kenali Huruf' }).click()
   await expect(page).toHaveURL(/\/main\/alphabet-learning$/)
-  await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Kenali Huruf' })).toBeVisible()
+  await expect(page.frameLocator('iframe').getByRole('heading', { name: 'Grafis 3D belum tersedia' })).toBeVisible()
+  await expect(page.frameLocator('iframe').getByRole('button', { name: 'Coba lagi' })).toBeVisible()
+})
+
+test('minimap displays all locations and navigates the player there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const minimap = page.getByRole('navigation', { name: 'Peta lokasi' })
+  await expect(minimap).toBeVisible()
+  for (const name of ['Lapak Buah', 'Peternakan', 'Stasiun Huruf', 'Kebun']) {
+    await expect(minimap.getByRole('button', { name, exact: true })).toBeVisible()
+  }
+
+  await minimap.getByRole('button', { name: 'Stasiun Huruf', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Masuk Stasiun Huruf' })).toBeVisible()
+
+  await minimap.getByRole('button', { name: 'Lapak Buah', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Masuk Lapak Buah' })).toBeVisible()
+
+  await minimap.getByRole('button', { name: 'Kebun', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Tanam', exact: true })).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(async () => {
+    const minimapBox = (await minimap.boundingBox())!
+    const mapToggleBox = (await page.getByRole('button', { name: 'Buka peta dunia' }).boundingBox())!
+    const menuBox = (await page.getByRole('button', { name: 'Buka menu game' }).boundingBox())!
+    expect(minimapBox.y).toBeGreaterThanOrEqual(mapToggleBox.y + mapToggleBox.height)
+    expect(minimapBox.x + minimapBox.width).toBeLessThan(menuBox.x)
+  }).toPass()
 })

@@ -8,6 +8,9 @@ import { makeFruitModels } from '../../../../../games/counting-fruits/src/models
 import { places } from './places'
 import { isGardenGround } from './garden'
 import { createGardenModels } from './garden-models'
+import { isInWorld } from './minimap'
+
+export { isInWorld }
 
 const colors = {
   cream: 0xffe7b0, trim: 0xfff1cd, wood: 0xac693d, dark: 0x65432d,
@@ -22,10 +25,6 @@ function random(seed: number) {
     seed = (1664525 * seed + 1013904223) >>> 0
     return seed / 4294967296
   }
-}
-
-export function isInWorld(x: number, z: number) {
-  return Math.abs(x) < 19 && z > -12 && z < 13
 }
 
 function terrainHeight(x: number, z: number) {

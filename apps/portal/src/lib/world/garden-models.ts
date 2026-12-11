@@ -1,5 +1,5 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry } from 'three'
-import { gardenBedZ, gardenEntrance, plantStage, plotPositions, plotSize, type Crop, type Garden } from './garden'
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three'
+import { fieldPlots, gardenBedZ, gardenEntrance, plantStage, plotPlant, plotPositions, plotSize, type Crop, type Garden, type GardenPlot } from './garden'
 
 export function createGardenModels() {
   const root = new Group()
@@ -56,20 +56,21 @@ export function createGardenModels() {
     return tomato
   }
 
-  const plots = plotPositions.map(({ x, z }, index) => {
-    if (index % 4 === 0) {
-      const center = (x + plotPositions[index + 1].x) / 2
-      part(root, box, palette.darkWood, [center, 0.095, gardenBedZ], [1.98, 0.18, 1.98])
-      for (const side of [-1, 1]) {
-        part(root, box, palette.wood, [center + side * 0.96, 0.17, gardenBedZ], [0.11, 0.18, 2.03])
-        part(root, box, palette.wood, [center, 0.17, gardenBedZ + side * 0.96], [2.03, 0.18, 0.11])
-      }
+  for (let index = 0; index < plotPositions.length; index += 4) {
+    const center = (plotPositions[index].x + plotPositions[index + 1].x) / 2
+    part(root, box, palette.darkWood, [center, 0.095, gardenBedZ], [1.98, 0.18, 1.98])
+    for (const side of [-1, 1]) {
+      part(root, box, palette.wood, [center + side * 0.96, 0.17, gardenBedZ], [0.11, 0.18, 2.03])
+      part(root, box, palette.wood, [center, 0.17, gardenBedZ + side * 0.96], [2.03, 0.18, 0.11])
     }
+  }
 
+  function makePlot(x: number, z: number, field: boolean) {
     const group = new Group()
-    group.position.set(x, 0, z)
+    group.position.set(x, field ? -0.176 : 0, z)
     root.add(group)
     const highlight = part(group, box, palette.selected, [0, 0.184, 0], [plotSize + 0.11, 0.046, plotSize + 0.11])
+    highlight.castShadow = false
     const soil = part(group, box, palette.dirt, [0, 0.201, 0], [plotSize, 0.088, plotSize])
     for (const row of [-0.22, 0, 0.22]) {
       part(group, box, palette.furrow, [0, 0.246, row], [0.61, 0.012, 0.028])
@@ -98,7 +99,30 @@ export function createGardenModels() {
     group.add(carrots)
 
     return { group, highlight, soil, seeds, foliage, tomatoes, carrots }
-  })
+  }
+
+  const plots = new Map<GardenPlot, ReturnType<typeof makePlot>>()
+  plotPositions.forEach(({ x, z }, index) => plots.set(index, makePlot(x, z, false)))
+  for (const [id, { x, z }] of fieldPlots) plots.set(id, makePlot(x, z, true))
+
+  const grid = new Group()
+  const outline = new PlaneGeometry(0.91, 0.046).rotateX(-Math.PI / 2)
+  const gridMaterial = new MeshBasicMaterial({ color: 0xfff1af, transparent: true, opacity: 0.62, depthWrite: false })
+  const selectedMaterial = new MeshBasicMaterial({ color: 0xffdf83, transparent: true, opacity: 0.54, depthWrite: false })
+  const square = new PlaneGeometry(0.84, 0.84).rotateX(-Math.PI / 2)
+  const cursor = new Mesh(square, selectedMaterial)
+  cursor.visible = false
+  root.add(grid, cursor)
+  for (const { x, z } of fieldPlots.values()) {
+    for (const side of [-1, 1]) {
+      const edge = new Mesh(outline, gridMaterial)
+      edge.position.set(x, 0.022, z + side * 0.44)
+      const flank = new Mesh(outline, gridMaterial)
+      flank.position.set(x + side * 0.44, 0.022, z)
+      flank.rotation.y = Math.PI / 2
+      grid.add(edge, flank)
+    }
+  }
 
   const sign = new Group()
   sign.position.set(gardenEntrance.x - 0.62, 0, gardenEntrance.z)
@@ -128,15 +152,18 @@ export function createGardenModels() {
   root.add(stand)
 
   let displayed = ''
-  function update(garden?: Garden, near?: number) {
-    const shown = garden?.plots.map(plant => [plant?.crop, plantStage(plant)].join(':')).join('|') ?? ''
-    const key = shown + ':' + (garden?.delivered.carrot ?? 0) + ':' + (garden?.delivered.tomato ?? 0) + ':' + near
+  function update(garden?: Garden) {
+    const shown = [...plots.keys()].map(id => {
+      const plant = plotPlant(garden, id)
+      return [plant?.crop, plantStage(plant)].join(':')
+    }).join('|')
+    const key = shown + ':' + (garden?.delivered.carrot ?? 0) + ':' + (garden?.delivered.tomato ?? 0)
     if (key === displayed) return false
     displayed = key
     for (const [i, plot] of plots.entries()) {
-      const plant = garden?.plots[i] ?? null
+      const plant = typeof i === 'number' && !garden ? null : plotPlant(garden, i)
       const stage = plantStage(plant)
-      plot.highlight.visible = i === near
+      plot.group.visible = stage !== 'grass'
       plot.soil.material = stage === 'sprout' || stage === 'leafy' ? palette.wet : palette.dirt
       plot.seeds.visible = stage === 'seed'
       plot.foliage.visible = stage === 'sprout' || stage === 'leafy' || (stage === 'ripe' && plant?.crop === 'tomato')
@@ -150,6 +177,24 @@ export function createGardenModels() {
     return true
   }
 
+  let selection: GardenPlot | undefined
+  function highlight(near: GardenPlot | undefined, showGrid: boolean) {
+    const plot = near === undefined ? undefined : plots.get(near)
+    const showCursor = Boolean(showGrid && plot && !plot.group.visible)
+    if (selection === near && grid.visible === showGrid && cursor.visible === showCursor) return false
+    if (selection !== undefined) plots.get(selection)!.highlight.visible = false
+    selection = near
+    grid.visible = showGrid
+    cursor.visible = showCursor
+    if (plot) {
+      plot.highlight.visible = true
+      if (showCursor) cursor.position.set(plot.group.position.x, 0.023, plot.group.position.z)
+    }
+    return true
+  }
+
+  for (const plot of plots.values()) plot.highlight.visible = false
+  grid.visible = false
   update()
-  return { root, targets: plots.map(plot => plot.group), update }
+  return { root, targets: new Map([...plots].map(([id, plot]) => [plot.group, id])), update, highlight }
 }
