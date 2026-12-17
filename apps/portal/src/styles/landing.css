@@ -84,8 +84,12 @@
 .world-pin--green { --pin-fill: #315937; --pin-accent: #bbe497; --pin-shadow: #233d29; }
 .world-pin--purple { --pin-fill: #4f436f; --pin-accent: #ddc2f1; --pin-shadow: #332a50; }
 .world-pin--teal { --pin-fill: #245c5d; --pin-accent: #9ae5dc; --pin-shadow: #173d3e; }
+.world-pin--blue { --pin-fill: #274f78; --pin-accent: #9fd0ff; --pin-shadow: #1b3856; }
+.world-pin--red { --pin-fill: #8d3028; --pin-accent: #ffb69e; --pin-shadow: #571d18; }
+.world-pin--pink { --pin-fill: #74415e; --pin-accent: #f3bcd6; --pin-shadow: #48263b; }
 .world-pin--garden { --pin-fill: #385f37; --pin-accent: #f7dc8c; --pin-shadow: #29452a; }
 .world-pin--tractor { --pin-fill: #744b2e; --pin-accent: #ffca78; --pin-shadow: #472c1f; }
+.world-pin--lake { --pin-fill: #246079; --pin-accent: #a7e4ec; --pin-shadow: #193e54; }
 .world-pin::after {
   position: absolute;
   top: calc(100% - 3px);
@@ -162,7 +166,7 @@
 }
 .world-enter kbd { margin-left: 4px; padding: 2px 5px; border: 1px solid #c3d9a5; border-radius: 4px; font: 700 .71rem system-ui, sans-serif; }
 .world-garden-prompt { display: grid; justify-items: end; gap: 6px; }
-.world-garden-prompt small, .world-garden-growing, .world-harvest, .world-garden-notice {
+.world-garden-prompt small, .world-garden-growing, .world-harvest, .world-activity-notice {
   padding: 6px 9px;
   border: 1px solid var(--hud-edge);
   border-radius: 9px;
@@ -174,10 +178,26 @@
 .world-garden-action { background: #456e38; color: #fff8dc; }
 .world-tractor-action { border-color: #ffca78; background: #75472b; color: #fff8dc; }
 .world-tractor-action:hover { background: #8b5836; }
+.world-fishing-action { border-color: #a7e4ec; background: #246079; color: #fff8dc; }
+.world-fishing-action:hover { background: #2c7089; }
+.world-fishing-action[aria-disabled="true"] { cursor: wait; }
+.world-fish-collection {
+  min-width: 132px;
+  border: 1px solid #a7e4ec;
+  border-radius: 9px;
+  background: var(--hud-dark);
+  color: var(--hud-light);
+  font-size: .8rem;
+  font-weight: 800;
+}
+.world-fish-collection summary { min-height: 38px; padding: 9px 11px; }
+.world-fish-collection ul { display: grid; gap: 6px; margin: 0; padding: 2px 11px 10px; list-style: none; }
+.world-fish-collection li { display: grid; grid-template-columns: 9px 1fr auto; gap: 8px; align-items: center; }
+.world-fish-color { width: 9px; aspect-ratio: 1; border: 1px solid #fff5de; border-radius: 50%; }
 .world-harvest { position: absolute; z-index: 2; right: var(--hud-right); top: calc(var(--hud-top) + 54px); text-align: right; }
 .world-harvest span + span { margin-left: 8px; }
 .world-harvest button { display: block; min-height: 31px; margin-top: 2px; font-size: .72rem; text-decoration: underline; text-underline-offset: 2px; }
-.world-garden-notice { position: absolute; z-index: 2; left: 50%; top: calc(var(--hud-top) + 54px); width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); text-align: center; }
+.world-activity-notice { position: absolute; z-index: 2; left: 50%; top: calc(var(--hud-top) + 54px); width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); text-align: center; }
 
 .world-farm-dock {
   position: absolute;
@@ -254,11 +274,13 @@
   position: absolute;
   inset: 12% 7% 8%;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   align-items: center;
   gap: clamp(9px, 2.4vw, 28px);
   max-width: 78rem;
   margin-inline: auto;
+  overflow: auto;
+  padding-bottom: 8px;
 }
 .world-fallback a {
   overflow: hidden;
@@ -303,7 +325,7 @@
   font-weight: 750;
 }
 .world-menu-actions > :hover { background: #edf2d3; }
-.world-seeds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.world-seeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .world-seeds button {
   display: grid;
   justify-items: center;
@@ -321,7 +343,7 @@
   .world-pin { min-height: 31px; border-radius: 7px; padding: 3px 6px 3px 4px; gap: 4px; font-size: .7rem; }
   .world-pin-icon { width: 22px; height: 22px; font-size: .89rem; }
   .world-pin--green { transform: translate(-50%, -138%); }
-  .world-fallback { inset: 11% 6% 6%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: center; }
+  .world-fallback { inset: 11% 6% 6%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: safe center; }
   .world-fallback a { border-width: 3px; }
   .world-fallback a > span { min-height: 36px; padding: 5px 3px; }
   .world-fallback a svg { width: 12px; }
@@ -344,7 +366,7 @@
 }
 
 @media (max-width: 650px), (pointer: coarse) {
-  .world-garden-notice { top: calc(var(--hud-top) + 172px); z-index: 4; }
+  .world-activity-notice { top: calc(var(--hud-top) + 172px); z-index: 4; }
 }
 
 @media (pointer: coarse) {

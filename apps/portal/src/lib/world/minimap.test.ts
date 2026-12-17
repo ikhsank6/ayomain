@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   fromMinimapPercent, isMoveable, isSegmentClear, minimapLocations, planWalkPath, toMinimapPercent, tractorClearance, worldBounds,
 } from './minimap'
+import { fences, fishingSpot, isNearFishingSpot, lake } from './places'
 
 test('projects world coordinates to minimap percentages and back', () => {
   const midpoint = fromMinimapPercent(0.5, 0.5)
@@ -23,12 +24,56 @@ test('every minimap location has a walkable destination entrance', () => {
     'Peternakan',
     'Stasiun Huruf',
     'Taman Hijaiyah',
+    'Bengkel Balok',
+    'Sirkuit Kart',
     'Kebun',
     'Traktor',
     'Kebun Sawit',
+    'Danau',
   ]))
   for (const loc of minimapLocations) {
     expect(isMoveable(loc.target.x, loc.target.z)).toBe(true)
+  }
+})
+
+test('every fence stops direct movement and paths use the orchard and farm openings', () => {
+  for (const { x, z, endX, endZ, axis } of fences) {
+    const center = { x: (x + endX) / 2, z: (z + endZ) / 2 }
+    const dx = axis === 'z' ? 1.15 : 0
+    const dz = axis === 'x' ? 1.15 : 0
+    const from = { x: center.x - dx, z: center.z - dz }
+    const to = { x: center.x + dx, z: center.z + dz }
+    expect(isMoveable(center.x, center.z)).toBe(false)
+    expect(isSegmentClear(from, to)).toBe(false)
+    expect(isSegmentClear(from, to, tractorClearance)).toBe(false)
+    expect(planWalkPath(from, center)).toEqual([])
+  }
+  expect(isSegmentClear({ x: 0.5, z: -2.25 }, { x: 0.5, z: -3.4 })).toBe(true)
+  for (const clearance of [0, tractorClearance]) {
+    const from = { x: 16, z: 9.6 }
+    const to = { x: 16, z: 13.3 }
+    const route = planWalkPath(from, to, clearance)
+    expect(route.length).toBeGreaterThan(1)
+    expect(route.at(-1)).toEqual(to)
+    for (const [index, point] of route.entries()) {
+      expect(isSegmentClear(route[index - 1] ?? from, point, clearance)).toBe(true)
+    }
+  }
+})
+
+test('the lake blocks water crossings while the fishing spot is reachable from its far side', () => {
+  const northBank = { x: lake.x, z: lake.z - lake.radiusZ - 1 }
+  expect(isMoveable(lake.x, lake.z)).toBe(false)
+  expect(isNearFishingSpot(fishingSpot.x, fishingSpot.z)).toBe(true)
+  expect(isNearFishingSpot(northBank.x, northBank.z)).toBe(false)
+  for (const clearance of [0, tractorClearance]) {
+    expect(isSegmentClear(northBank, fishingSpot, clearance)).toBe(false)
+    const route = planWalkPath(northBank, fishingSpot, clearance)
+    expect(route.length).toBeGreaterThan(1)
+    expect(route.at(-1)).toEqual(fishingSpot)
+    for (const [index, point] of route.entries()) {
+      expect(isSegmentClear(route[index - 1] ?? northBank, point, clearance)).toBe(true)
+    }
   }
 })
 

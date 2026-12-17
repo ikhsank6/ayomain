@@ -1,0 +1,81 @@
+#game {
+  background:
+    radial-gradient(ellipse at 15% 65%, #e3d99c99 0 0.5%, transparent 0.7%),
+    radial-gradient(ellipse at 76% 83%, #e2e7b999 0 0.7%, transparent 0.9%),
+    radial-gradient(ellipse at 47% 61%, #d8e3b7 0, #9bb886 56%, #627f63 100%);
+}
+
+.splash {
+  justify-content: space-between;
+  gap: 6vw;
+  background: linear-gradient(95deg, #203e36 0%, #2b594b 55%, #588665 100%);
+}
+
+.splash-copy { max-width: min(510px, 51%); }
+.splash h1 { color: #ffda85; }
+.splash p { max-width: 32ch; }
+
+.pattern-cover {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(9px, 1.5vw, 20px);
+  flex: 1 1 310px;
+  max-width: 350px;
+  padding: clamp(12px, 2.2vw, 26px);
+  border: 2px solid #fff0b9;
+  border-radius: clamp(19px, 3vw, 35px);
+  background: #e6ad65;
+  box-shadow: 0 10px 0 #7a4d3b, 0 23px 40px #123427a0, inset 0 0 0 6px #f5cb83;
+  transform: rotate(-7deg);
+}
+
+.pattern-cover span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 17%;
+  border: 2px solid #976945;
+  background: #f9e6b9;
+  box-shadow: inset 0 3px 2px #996b3a4c;
+}
+
+.pattern-cover span::before {
+  content: "";
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ea6957;
+  box-shadow: inset 0 0 0 5px #ffae78, 0 5px #a23f3f;
+}
+
+.pattern-cover span:nth-child(2)::before {
+  border-radius: 14%;
+  background: #5391d8;
+  box-shadow: inset 0 0 0 5px #93c5ed, 0 5px #31619c;
+}
+
+.pattern-cover .pattern-question {
+  border: 2px dashed #7a563c;
+  background: #f4d796;
+  color: #634632;
+  font: 400 clamp(1.8rem, 6vw, 5rem)/1 'Lilita One', Georgia, serif;
+}
+
+.pattern-cover .pattern-question::before { content: none; }
+.board { background: #315448; color: #fff6dd; border-color: #244338; box-shadow: 0 4px #244338; }
+.board p { color: #fff0ca; }
+.replay { background: #264839; }
+.actions .wrong { outline: 3px solid #a12f25; outline-offset: -3px; }
+
+@media (orientation: portrait) {
+  .splash { flex-direction: column-reverse; align-items: center; justify-content: center; gap: 36px; padding: 25px 23px 42px; text-align: center; }
+  .splash-copy { max-width: 100%; }
+  .splash h1 { font-size: clamp(3rem, 13vw, 4.9rem); }
+  .splash p { margin-inline: auto; }
+  .pattern-cover { flex: none; width: min(62vw, 280px, 34svh); }
+  .progress { bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px)); }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .pattern-cover { flex: none; width: min(35vw, 56svh); }
+}

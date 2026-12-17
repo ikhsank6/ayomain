@@ -3,10 +3,11 @@ import {
   Vector2, Vector3, WebGLRenderer,
 } from 'three'
 import { createWorld } from './models'
-import { places, tractorHome, tractorReach, type Place } from './places'
+import { fishingFloat, isNearFishingSpot, lake, places, tractorHome, type FishingPhase, type Place } from './places'
 import { fieldPlotAt, fieldPlots, gardenBedZ, orchardEntrance, plotPlant, plotPosition, plotPositions, type FieldPlot, type Garden, type GardenPlot, type GardenTool } from './garden'
 import { createGardenEffects } from './garden-effects'
-import { isMoveable, planWalkPath, tractorClearance, worldBounds, worldDepth, worldWidth, type AvatarPose, type WorldPoint } from './minimap'
+import type { FishSpecies } from './fishing'
+import { canReachTractor, isSegmentClear, planWalkPath, tractorClearance, worldBounds, worldDepth, worldWidth, type AvatarPose, type WorldPoint } from './minimap'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 export type Marker = { x: number; y: number }
@@ -29,6 +30,8 @@ export interface WorldControls {
   visitTractor(): void
   toggleTractor(): void
   showGarden(garden: Garden): void
+  showFishing(phase?: FishingPhase): void
+  reelInFish(): FishSpecies | undefined
   selectGardenTool(tool?: GardenTool): void
   playGardenEffect(tool: GardenTool, plot: GardenPlot): void
   dispose(): void
@@ -40,9 +43,11 @@ export function mountWorld(host: HTMLElement, callbacks: {
   avatarPose?: (pose: AvatarPose) => void
   gardenMarker: (marker: Marker) => void
   orchardMarker: (marker: Marker) => void
+  lakeMarker: (marker: Marker) => void
   tractorMarker: (marker: Marker, point: WorldPoint) => void
   nearbyPlot: (plot: GardenPlot | undefined) => void
   usePlot: (plot: GardenPlot) => void
+  fish: () => void
   nearby: (place: Place | undefined) => void
   enter: (place: Place) => void
   unavailable: () => void
@@ -58,7 +63,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
 
   const scene = new Scene()
   const camera = new OrthographicCamera(-20, 20, 12, -12, 0.1, 125)
-  const { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden, tractor } = createWorld()
+  const { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden, tractor, fishing } = createWorld()
   const gardenEffects = createGardenEffects(world, limbs[3])
   scene.fog = new Fog(0xb5d9a8, 29, 74)
   scene.add(world, new HemisphereLight(0xfff5d6, 0x88b1a1, 2.15), new AmbientLight(0xffeddd, 0.16))
@@ -97,7 +102,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
   let hoveredField: FieldPlot | undefined
   let gardenTool: GardenTool | undefined
   let gardenState: Garden | undefined
-  let gardenChanged = false
+  let worldChanged = false
   let last = 0
   let time = 0
   let overview = false
@@ -114,12 +119,13 @@ export function mountWorld(host: HTMLElement, callbacks: {
       z: avatar.position.z,
       heading: (180 - avatar.rotation.y * 180 / Math.PI + 360) % 360,
       driving,
-      target: path.length ? path[path.length - 1] : undefined,
+      path: path.length ? path.slice() : undefined,
     })
   }
 
   function updateNearby() {
-    const nearby = driving ? undefined : places.find(place => Math.hypot(avatar.position.x - place.entrance[0], avatar.position.z - place.entrance[1]) < 1.75)
+    const pos = avatar.position
+    const nearby = driving ? undefined : places.find(place => Math.hypot(pos.x - place.entrance[0], pos.z - place.entrance[1]) < 1.75)
     if (nearby !== nearest) {
       nearest = nearby
       for (const [i, ring] of entrances.entries()) {
@@ -132,21 +138,21 @@ export function mountWorld(host: HTMLElement, callbacks: {
     let distance = 1.34
     if (!driving && selectedPlot !== undefined) {
       const point = plotPosition(selectedPlot)!
-      if (Math.hypot(avatar.position.x - point.x, avatar.position.z - point.z) <= distance) nextPlot = selectedPlot
+      if (Math.hypot(pos.x - point.x, pos.z - point.z) <= distance && isSegmentClear(pos, point)) nextPlot = selectedPlot
       else if (!path.length) selectedPlot = undefined
     }
     if (!driving && nextPlot === undefined && pendingPlot === undefined) {
       for (const [i, plot] of plotPositions.entries()) {
-        const current = Math.hypot(avatar.position.x - plot.x, avatar.position.z - plot.z)
-        if (current < distance) {
+        const current = Math.hypot(pos.x - plot.x, pos.z - plot.z)
+        if (current < distance && isSegmentClear(pos, plot)) {
           distance = current
           nextPlot = i
         }
       }
       for (const [id, plot] of fieldPlots) {
         if (gardenTool !== 'hoe' && plotPlant(gardenState, id) === undefined) continue
-        const current = Math.hypot(avatar.position.x - plot.x, avatar.position.z - plot.z)
-        if (current < distance) {
+        const current = Math.hypot(pos.x - plot.x, pos.z - plot.z)
+        if (current < distance && isSegmentClear(pos, plot)) {
           distance = current
           nextPlot = id
         }
@@ -160,13 +166,13 @@ export function mountWorld(host: HTMLElement, callbacks: {
   }
 
   function highlightPlot() {
-    if (garden.highlight(hoveredField ?? nearestPlot, !driving && gardenTool === 'hoe' && !overview)) gardenChanged = true
+    if (garden.highlight(hoveredField ?? nearestPlot, !driving && gardenTool === 'hoe' && !overview)) worldChanged = true
   }
 
   function showGarden(state?: Garden) {
     gardenState = state
     if (garden.update(state)) {
-      gardenChanged = true
+      worldChanged = true
       renderer.shadowMap.needsUpdate = true
     }
     updateNearby()
@@ -183,6 +189,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
     callbacks.avatarMarker(screenPoint(avatar.position.x, 1.81, avatar.position.z))
     callbacks.gardenMarker(screenPoint(5.55, 1.0, gardenBedZ))
     callbacks.orchardMarker(screenPoint(orchardEntrance.x + 0.3, 1, orchardEntrance.z + 0.9))
+    callbacks.lakeMarker(screenPoint(lake.x, 0.7, lake.z))
     const { x, z } = tractor.root.position
     callbacks.tractorMarker(screenPoint(x, 2.3, z), { x, z })
   }
@@ -253,9 +260,9 @@ export function mountWorld(host: HTMLElement, callbacks: {
 
   function setTarget(x: number, z: number) {
     const clearance = driving ? tractorClearance : 0
-    if (!isMoveable(x, z, clearance)) return
-    path = planWalkPath({ x: avatar.position.x, z: avatar.position.z }, { x, z }, clearance)
+    path = planWalkPath(avatar.position, { x, z }, clearance)
     emitPose()
+    return path.length > 0
   }
 
   function tractorSide() {
@@ -264,13 +271,13 @@ export function mountWorld(host: HTMLElement, callbacks: {
       x: position.x + 1.5 * Math.cos(rotation.y + angle),
       z: position.z - 1.5 * Math.sin(rotation.y + angle),
     }))
-    return candidates.filter(point => isMoveable(point.x, point.z)).sort((a, b) =>
+    return candidates.filter(point => isSegmentClear(position, point)).sort((a, b) =>
       Math.hypot(avatar.position.x - a.x, avatar.position.z - a.z) - Math.hypot(avatar.position.x - b.x, avatar.position.z - b.z),
     )[0]
   }
 
   function tractorIsNear() {
-    return avatar.position.distanceTo(tractor.root.position) <= tractorReach
+    return canReachTractor(avatar.position, tractor.root.position)
   }
 
   function poseOnSeat() {
@@ -309,7 +316,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
     updateNearby()
     highlightPlot()
     canvas.focus({ preventScroll: true })
-    gardenChanged = true
+    worldChanged = true
     emitPose()
   }
 
@@ -333,8 +340,10 @@ export function mountWorld(host: HTMLElement, callbacks: {
     const distance = Math.hypot(dx, dz)
     selectedPlot = plot
     pendingPlot = gardenTool ? plot : undefined
-    if (distance > 1.05) setTarget(point.x + dx / distance * 0.72, point.z + dz / distance * 0.72)
-    else {
+    if (distance > 1.05 || !isSegmentClear(avatar.position, point)) {
+      const approach = { x: point.x + dx / distance * 0.72, z: point.z + dz / distance * 0.72 }
+      if (!isSegmentClear(approach, point) || !setTarget(approach.x, approach.z)) setTarget(point.x, point.z)
+    } else {
       path = []
       emitPose()
     }
@@ -378,14 +387,14 @@ export function mountWorld(host: HTMLElement, callbacks: {
         projectMarkers()
         emitPose()
         renderer.render(scene, camera)
-        gardenChanged = false
+        worldChanged = false
         return
       }
       x = destination.x - avatar.position.x
       z = destination.z - avatar.position.z
     }
     const distance = Math.hypot(x, z)
-    const moving = distance > (destination ? 0.034 : 0)
+    const moving = distance > 0
     let poseChanged = false
     if (moving) {
       const clearance = driving ? tractorClearance : 0
@@ -395,22 +404,20 @@ export function mountWorld(host: HTMLElement, callbacks: {
       const pos = avatar.position
       const previousX = pos.x
       const previousZ = pos.z
-      if (isMoveable(pos.x + dx, pos.z + dz, clearance)) {
-        pos.x += dx
-        pos.z += dz
+      const reachedWaypoint = destination && speed === distance
+      const next = reachedWaypoint ? destination : { x: pos.x + dx, z: pos.z + dz }
+      if (isSegmentClear(pos, next, clearance)) {
+        pos.x = next.x
+        pos.z = next.z
+        if (reachedWaypoint) path.shift()
       } else if (destination) {
         path = []
-        poseChanged = true
       } else {
-        if (isMoveable(pos.x + dx, pos.z, clearance)) pos.x += dx
-        if (isMoveable(pos.x, pos.z + dz, clearance)) pos.z += dz
+        if (isSegmentClear(pos, { x: pos.x + dx, z: pos.z }, clearance)) pos.x += dx
+        if (isSegmentClear(pos, { x: pos.x, z: pos.z + dz }, clearance)) pos.z += dz
       }
       avatar.rotation.y = Math.atan2(x, z)
       syncTractor(Math.hypot(pos.x - previousX, pos.z - previousZ))
-      if (destination && path.length && Math.hypot(destination.x - pos.x, destination.z - pos.z) <= 0.034) {
-        path.shift()
-        poseChanged = true
-      }
       updateNearby()
       poseChanged = true
     } else if (destination) {
@@ -433,12 +440,13 @@ export function mountWorld(host: HTMLElement, callbacks: {
       }
     }
     const effectChanged = gardenEffects.update(dt)
+    const fishingChanged = fishing.update(dt, reduceMotion.matches)
     const cameraMoved = updateCamera(dt)
     if (moving || cameraMoved) projectMarkers()
     if (poseChanged) emitPose()
-    if (moving || cameraMoved || gardenChanged || effectChanged || !reduceMotion.matches) {
+    if (moving || cameraMoved || worldChanged || effectChanged || fishingChanged || !reduceMotion.matches) {
       renderer.render(scene, camera)
-      gardenChanged = false
+      worldChanged = false
     }
   }
 
@@ -532,7 +540,10 @@ export function mountWorld(host: HTMLElement, callbacks: {
     const isInHud = event.target instanceof Element && host.parentElement?.contains(event.target) && !event.target.closest('dialog')
     if (!isPage && !isInHud) return
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-    if (key === 'e' && (driving || (!overview && tractorIsNear()))) {
+    if (key === 'f' && !overview && !driving && isNearFishingSpot(avatar.position.x, avatar.position.z)) {
+      event.preventDefault()
+      if (!event.repeat) callbacks.fish()
+    } else if (key === 'e' && (driving || (!overview && tractorIsNear()))) {
       event.preventDefault()
       if (!event.repeat) toggleTractor()
     } else if (Object.hasOwn(keys, key)) {
@@ -600,6 +611,22 @@ export function mountWorld(host: HTMLElement, callbacks: {
     visitTractor,
     toggleTractor,
     showGarden,
+    showFishing(phase) {
+      if (phase === 'waiting') {
+        stopMoving()
+        path = []
+        cancelPlotWalk()
+        const { x, z } = avatar.position
+        avatar.rotation.y = Math.atan2(fishingFloat.x - x, fishingFloat.z - z)
+        emitPose()
+      }
+      if (fishing.show(phase, avatar.position.x, avatar.position.z, avatar.rotation.y)) worldChanged = true
+    },
+    reelInFish() {
+      const species = fishing.reel()
+      if (species) worldChanged = true
+      return species
+    },
     selectGardenTool(tool) {
       if (pendingPlot !== undefined) { cancelPlotWalk(); emitPose() }
       gardenTool = tool
@@ -607,7 +634,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
       gardenEffects.select(tool)
       updateNearby()
       highlightPlot()
-      gardenChanged = true
+      worldChanged = true
     },
     playGardenEffect(tool, plot) {
       if (driving) return
@@ -616,7 +643,7 @@ export function mountWorld(host: HTMLElement, callbacks: {
       const dz = point.z - avatar.position.z
       if (Math.hypot(dx, dz) > 0.05) avatar.rotation.y = Math.atan2(dx, dz)
       gardenEffects.play(tool, point.x, typeof plot === 'number' ? 0.245 : 0.068, point.z, avatar.position.x, avatar.position.z, reduceMotion.matches)
-      gardenChanged = true
+      worldChanged = true
       emitPose()
     },
     steer(x, y) {

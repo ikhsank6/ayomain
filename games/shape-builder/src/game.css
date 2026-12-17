@@ -1,0 +1,20 @@
+#game {
+  background-image: url('./assets/workshop.webp');
+  background-position: 56% bottom;
+}
+
+.spin-hint {
+  position: absolute;
+  left: 50%;
+  top: clamp(92px, 14vh, 118px);
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #23493acc;
+  border: 1px solid #ffe7a880;
+  color: #fff6dc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  pointer-events: none;
+  white-space: nowrap;
+}

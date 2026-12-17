@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <title>Balap Kart!</title>
+  </head>
+  <body>
+    <main id="game">
+      <div id="stage" class="stage"></div>
+
+      <header id="hud" class="hud" hidden>
+        <div class="hud-stats">
+          <div class="stat-pill stat-rank">
+            <span id="racer-badge" class="racer-dot" aria-hidden="true">🏁</span>
+            Posisi <strong id="rank">1/4</strong>
+          </div>
+          <div class="stat-pill">Putaran <strong id="lap">1/3</strong></div>
+          <div class="stat-pill">⭐ <strong id="stars">0</strong></div>
+        </div>
+
+        <div class="hud-center">
+          <button id="item-box" class="item-box" type="button" aria-label="Pakai item" hidden>
+            <span id="item-icon" aria-hidden="true">🎁</span>
+          </button>
+          <div id="countdown" class="countdown" hidden>3</div>
+          <div id="banner" class="banner" role="status" hidden></div>
+        </div>
+
+        <svg id="minimap" class="race-minimap" viewBox="0 0 100 100" aria-hidden="true">
+          <polyline id="minimap-track" fill="none" stroke="#fff5dc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          <g id="minimap-dots"></g>
+        </svg>
+      </header>
+
+      <div id="dash-gauge" class="dash-gauge" hidden aria-hidden="true">
+        <div class="speed-readout"><strong id="speed-num">0</strong><span>km/j</span></div>
+        <div class="gauge-bars">
+          <div class="gauge-track"><div id="speed-fill" class="gauge-fill speed-fill"></div></div>
+          <div class="gauge-track drift-track"><div id="drift-fill" class="gauge-fill drift-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="controls" class="controls" hidden>
+        <div class="steer-pad">
+          <button id="btn-left" class="ctrl-btn" type="button" aria-label="Belok kiri">◀</button>
+          <button id="btn-right" class="ctrl-btn" type="button" aria-label="Belok kanan">▶</button>
+        </div>
+        <p class="key-hint">← → Belok · Spasi Drift · Enter Item · ↑ Gas</p>
+        <div class="action-pad">
+          <button id="btn-drift" class="ctrl-btn ctrl-drift" type="button" aria-label="Loncat dan drift">⚡ Drift</button>
+          <button id="btn-item" class="ctrl-btn ctrl-item" type="button" aria-label="Pakai item" disabled>🎁</button>
+        </div>
+      </div>
+
+      <section id="splash" class="splash">
+        <div class="splash-card">
+          <h1>Balap Kart!</h1>
+          <p>Pilih pembalap favoritmu, injak panah turbo, dan jadilah juara 1!</p>
+          <div id="racer-picker" class="racer-picker" role="radiogroup" aria-label="Pilih pembalap"></div>
+          <button id="start" class="start-btn" type="button">Mulai Balapan</button>
+        </div>
+      </section>
+
+      <section id="overlay" class="overlay" hidden>
+        <h1 id="overlay-title">Menyiapkan lintasan…</h1>
+        <p id="overlay-text" hidden></p>
+        <button id="overlay-btn" class="start-btn" type="button" hidden>Coba lagi</button>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

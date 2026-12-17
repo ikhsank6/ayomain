@@ -49,7 +49,7 @@ test('minimap displays all locations and navigates the player there', async ({ p
   await page.goto('/')
   const minimap = page.getByRole('navigation', { name: 'Peta lokasi' })
   await expect(minimap).toBeVisible()
-  for (const name of ['Lapak Buah', 'Peternakan', 'Stasiun Huruf', 'Taman Hijaiyah', 'Kebun']) {
+  for (const name of ['Lapak Buah', 'Peternakan', 'Stasiun Huruf', 'Taman Hijaiyah', 'Bengkel Balok', 'Sirkuit Kart', 'Taman Pola', 'Kebun']) {
     await expect(minimap.getByRole('button', { name, exact: true })).toBeVisible()
   }
 
@@ -70,4 +70,54 @@ test('minimap displays all locations and navigates the player there', async ({ p
     expect(minimapBox.y).toBeGreaterThanOrEqual(mapToggleBox.y + mapToggleBox.height)
     expect(minimapBox.x + minimapBox.width).toBeLessThan(menuBox.x)
   }).toPass()
+})
+
+test('walking stops at the orchard fence and map navigation routes around it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const minimap = page.getByRole('navigation', { name: 'Peta lokasi' })
+  const surface = minimap.locator('.minimap-surface')
+  const bounds = (await surface.boundingBox())!
+  const playerZ = () => minimap.locator('.minimap-player').evaluate(marker => parseFloat(marker.style.top) * 42 / 100 - 16)
+  // Start just north of the middle of the orchard's fence.
+  await surface.click({ position: { x: bounds.width * 41 / 56, y: bounds.height * 26 / 42 } })
+  await expect.poll(playerZ).toBeGreaterThan(9.8)
+  await page.keyboard.down('ArrowDown')
+  try {
+    await expect.poll(playerZ).toBeGreaterThan(10.8)
+    await page.waitForTimeout(500)
+    expect(await playerZ()).toBeLessThan(11.2)
+  } finally { await page.keyboard.up('ArrowDown') }
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await minimap.getByRole('button', { name: 'Kebun Sawit', exact: true }).click()
+  await expect.poll(playerZ).toBeGreaterThan(11.8)
+})
+
+test('fishing works from the keyboard and leaving the bank cancels a cast', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const minimap = page.getByRole('navigation', { name: 'Peta lokasi' })
+  const lake = minimap.getByRole('button', { name: 'Danau', exact: true })
+  const cast = page.getByRole('button', { name: 'Lempar pancing' })
+  const reel = page.getByRole('button', { name: 'Tarik pancing!' })
+  await lake.click()
+  await expect(cast).toBeVisible()
+  await page.keyboard.press('f')
+  await expect(reel).toBeVisible()
+  await page.keyboard.press('f')
+  const catchNotice = page.getByRole('status')
+  await expect(catchNotice).toHaveText(/^Kamu menangkap Ikan (Mas|Nila|Lele|Gurami|Koi)!$/)
+  const firstCatch = await catchNotice.textContent()
+  await cast.click()
+  await reel.click()
+  await expect(catchNotice).not.toHaveText(firstCatch!)
+  await expect(page.getByText('Jenis ikan 2/5', { exact: true })).toBeVisible()
+
+  await cast.click()
+  await minimap.getByRole('button', { name: 'Kebun', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Tanam', exact: true })).toBeVisible()
+  await lake.click()
+  await expect(cast).toBeVisible()
+  await expect(reel).toHaveCount(0)
 })

@@ -5,11 +5,12 @@ import {
 } from 'three'
 import { makeAnimal } from '../../../../../games/animal-matching/src/models'
 import { makeFruitModels } from '../../../../../games/counting-fruits/src/models'
-import { places, tractorHome } from './places'
+import { fences, fencePostSpacing, fencePostWidth, fishingSpot, lake, places, tractorHome } from './places'
 import { isGardenGround, orchardEntrance, orchardField } from './garden'
 import { createGardenModels } from './garden-models'
 import { isInWorld, worldBounds } from './minimap'
 import { createTractor } from './tractor-model'
+import { createFishingModels } from './fishing-models'
 
 export { isInWorld }
 
@@ -141,6 +142,10 @@ export function createWorld() {
   ribbon([[8.6, 6.99], [10.4, 7.25], [11.48, 8.65], [11.45, 12.6], [11.4, 20.2], [11.85, 22.95], [14.25, 23.8], [20.8, 23.8], [23.7, 23.25], [25, 21.1], [24.75, 15.2], [24.6, 10.75], [22.6, 8.8], [19.95, 8.2], [18.15, 5.6]], 0xe5c88c, 0.83, 0.019)
   ribbon([[11.4, 17.25], [14.0, 17.25], [19.85, 17.25], [24.8, 17.25]], 0xe5c88c, 0.45, 0.019)
   ribbon([[0.65, 9.1], [-1.5, 12.2], [-4.2, 13.8], [-6.5, 14.6]], colors.path, 0.72, 0.019)
+  ribbon([[19.0, 5.8], [19.0, 4.4]], colors.path, 0.7, 0.019)
+  ribbon([[-17.4, 0.2], [-18.8, 1.8]], colors.path, 0.72, 0.019)
+  ribbon([[2.55, 19.5], [1.52, 19.8], [0.1, 19.86], [-1.05, 19.55]], colors.path, 0.56, 0.019)
+  ribbon([[-6.5, 14.6], [-9.8, 15.2], [-12.3, 17.2], [-14.25, 18.3], [fishingSpot.x, fishingSpot.z]], colors.path, 0.63, 0.019)
   pad(world, 0xd5c68a, tractorHome.x, tractorHome.z, 1.36, 1.52, 0.022)
   box(world, 0x8eba60, orchardField.x + orchardField.width / 2, -0.014, orchardField.z + orchardField.depth / 2, orchardField.width, 0.04, orchardField.depth)
   for (const x of [13, 15, 17, 19, 21]) {
@@ -148,12 +153,41 @@ export function createWorld() {
   }
   const garden = createGardenModels()
   const tractor = createTractor()
-  world.add(garden.root)
-  world.add(tractor.root)
+  const fishing = createFishingModels()
+  world.add(garden.root, tractor.root, fishing.root)
+
+  pad(world, 0xd7c695, lake.x, lake.z, lake.radiusX + 0.32, lake.radiusZ + 0.31, 0.024)
+  pad(world, 0x63c9c6, lake.x, lake.z, lake.radiusX, lake.radiusZ, 0.032)
+  pad(world, 0x389eb5, lake.x - 0.28, lake.z - 0.14, lake.radiusX - 0.51, lake.radiusZ - 0.42, 0.039)
+  for (const [x, z, size] of [[-2.7, -0.6, 0.57], [-1.2, -1.8, 0.69], [1.1, -0.95, 0.8], [2.65, 0.44, 0.48], [-1.65, 1.37, 0.49], [0.85, 1.3, 0.55]]) {
+    pad(world, 0x8ad6d5, lake.x + x, lake.z + z, size, 0.029, 0.043)
+    pad(world, 0x61bdc7, lake.x + x + size * 0.38, lake.z + z + 0.17, size * 0.68, 0.021, 0.043)
+  }
+  for (const [x, z, size] of [[-3.9, -0.65, 0.22], [-3.51, -0.83, 0.29], [-3.62, -0.37, 0.2], [2.98, 1.6, 0.24], [3.35, 1.37, 0.18]]) {
+    pad(world, 0x4d985e, lake.x + x, lake.z + z, size, size * 0.76, 0.057)
+  }
+  for (const angle of [0.46, 1.15, 2.05, 2.73, 3.65, 4.58, 5.55]) {
+    const x = lake.x + Math.cos(angle) * (lake.radiusX + 0.18)
+    const z = lake.z + Math.sin(angle) * (lake.radiusZ + 0.19)
+    for (const offset of [-0.17, 0.12, 0.29]) {
+      const height = 0.38 + Math.abs(offset) * 0.51
+      piece(world, log, 0x718f43, x + offset, height / 2, z + offset * 0.44, 0.029, height, 0.027).rotation.z = offset * 1.42
+      ball(world, 0x8d5e3e, x + offset * 0.71, height - 0.018, z + offset * 0.44, 0.045, 0.105, 0.042).rotation.z = offset * 1.42
+    }
+  }
+  for (let i = -3; i <= 3; i++) {
+    box(world, i % 2 ? 0xc18a52 : 0xd09b61, fishingSpot.x, 0.083, fishingSpot.z + i * 0.265, 1.72, 0.12, 0.25)
+  }
+  for (const x of [-0.83, 0.83]) {
+    for (const z of [-0.97, 0.86]) {
+      piece(world, log, colors.dark, fishingSpot.x + x, 0.15, fishingSpot.z + z, 0.09, 0.35, 0.09)
+    }
+  }
+
   const entranceRing = new RingGeometry(0.6, 0.77, 40).rotateX(-Math.PI / 2)
   const entrances = places.map(({ entrance: [x, z] }, index) => {
     const material = new MeshBasicMaterial({
-      color: [0xe47c37, 0x488e56, 0x8b68c6, 0x2c9c94][index], transparent: true, opacity: 0.75, depthWrite: false,
+      color: [0xe47c37, 0x488e56, 0x8b68c6, 0x2c9c94, 0x4592d6, 0xe5584f, 0xb95a82][index], transparent: true, opacity: 0.75, depthWrite: false,
     })
     const ring = new Mesh(entranceRing, material)
     ring.position.set(x, 0.035, z)
@@ -203,8 +237,8 @@ export function createWorld() {
 
   for (const [x, z, scale, style] of [
     [-21, -10, 1.48, 2], [-23, -4.3, 1.44, 0], [-22, 5.7, 1.3, 1], [-20.8, 11.6, 1.5, 2],
-    [-19.7, 17.6, 1.44, 0], [-13.2, 16.3, 1.2, 1], [-9.8, 21.2, 1.36, 1], [-6.5, 22.8, 1.24, 2],
-    [-2.3, 18.8, 1.4, 2], [5.8, 19.5, 1.38, 0], [8.5, 22.2, 1.27, 1], [7.65, 15, 1.35, 0],
+    [-19.7, 17.6, 1.44, 0], [-13.2, 19.55, 1.2, 1], [-9.8, 21.2, 1.36, 1], [-6.5, 22.8, 1.24, 2],
+    [-3.9, 19.95, 1.4, 2], [5.8, 19.5, 1.38, 0], [8.5, 22.2, 1.27, 1], [7.65, 15, 1.35, 0],
     [16.8, 25.5, 1.23, 2], [21.7, 25.2, 1.46, 1], [26.4, 24.1, 1.37, 0], [28.2, 19.8, 1.53, 2],
     [27.4, 13.2, 1.26, 1], [28.4, 4.7, 1.43, 0], [26.2, 2.2, 1.5, 2], [24.1, -2.4, 1.34, 2],
     [20.85, 4.7, 1.2, 1], [18.6, 8.8, 1.03, 1], [15.9, 9.55, 0.88, 2], [24.0, 7.25, 1.18, 0],
@@ -278,21 +312,19 @@ export function createWorld() {
     box(group, frame, x, y - 0.37, z + 0.14, 0.83, 0.12, 0.22)
   }
 
-  function fence(group: Group, x: number, z: number, count: number, angle = 0) {
+  for (const { x, z, spans, axis } of fences) {
     const line = new Group()
     line.position.set(x, 0, z)
-    line.rotation.y = angle
-    for (let i = 0; i <= count; i++) {
-      box(line, colors.cream, i * 0.62, 0.32, 0, 0.145, 0.64, 0.15)
-      piece(line, cone, colors.cream, i * 0.62, 0.66, 0, 0.11, 0.16, 0.11)
+    line.rotation.y = axis === 'z' ? -Math.PI / 2 : 0
+    const length = spans * fencePostSpacing
+    for (let i = 0; i <= spans; i++) {
+      const offset = i * fencePostSpacing
+      box(line, colors.cream, offset, 0.32, 0, fencePostWidth, 0.64, fencePostWidth)
+      piece(line, cone, colors.cream, offset, 0.66, 0, 0.11, 0.16, 0.11)
     }
-    for (const y of [0.22, 0.44]) box(line, 0xe7bd86, count * 0.31, y, 0, count * 0.62, 0.11, 0.09)
-    group.add(line)
+    for (const y of [0.22, 0.44]) box(line, 0xe7bd86, length / 2, y, 0, length, 0.11, 0.09)
+    world.add(line)
   }
-
-  fence(world, 12.45, 11.35, 14)
-  fence(world, 12.55, 22.7, 14)
-  fence(world, 21.65, 17.95, 7, -Math.PI / 2)
   const orchardSign = new Group()
   orchardSign.position.set(orchardEntrance.x + 0.3, 0, orchardEntrance.z + 2.25)
   box(orchardSign, colors.dark, 0, 0.54, 0, 0.11, 1.08, 0.11)
@@ -347,10 +379,6 @@ export function createWorld() {
   box(farm, colors.trim, 0, 0.94, 1.082, 1.53, 0.085, 0.05).rotation.z = 0.78
   box(farm, colors.trim, 0, 0.94, 1.082, 1.53, 0.085, 0.05).rotation.z = -0.78
   window(farm, 0, 2.42, 1.25)
-  fence(farm, -3.25, 2.1, 4)
-  fence(farm, 1.13, 2.07, 4)
-  fence(farm, -3.25, 0.25, 3, -Math.PI / 2)
-  fence(farm, 3.61, -0.42, 4, -Math.PI / 2)
   for (const [id, x, z, scale] of [['sapi', -2.34, 0.95, 0.57], ['ayam', 2.48, 1.28, 0.5], ['bebek', 3.06, 0.61, 0.44]] as const) {
     const animal = makeAnimal(id)
     animal.position.set(x, 0, z)
@@ -445,7 +473,78 @@ export function createWorld() {
   piece(mosque, cylinder, 0xffd257, 1.98, 3.64, -0.35, 0.035, 0.26, 0.035)
   mosque.rotation.y = 0.14
 
-  for (const [i, building] of [market, farm, station, mosque].entries()) {
+  const workshop = new Group()
+  pad(workshop, 0xe8c78d, 0, 0.4, 2.95, 2.25)
+  box(workshop, 0xc98a55, 0, 0.14, 0.08, 4.15, 0.28, 2.85)
+  box(workshop, 0xf2c98a, 0, 1.08, -0.25, 3.45, 1.78, 2.02)
+  roof(workshop, 0x4592d6, 4.02, 2.55, 1.98, 1.18)
+  box(workshop, 0x88532f, -1.1, 2.56, -0.6, 0.46, 0.88, 0.46)
+  box(workshop, 0x65432d, 0, 0.88, 0.78, 0.88, 1.4, 0.12)
+  for (const x of [-1.05, 1.05]) window(workshop, x, 1.12, 0.78)
+  window(workshop, 0, 2.38, 1.05)
+  // Giant colorful wooden toy blocks displayed out front
+  box(workshop, 0xe65f52, -1.55, 0.52, 1.15, 0.52, 0.52, 0.52)
+  piece(workshop, cone, 0xf4c542, -1.55, 1.02, 1.15, 0.34, 0.52, 0.34)
+  ball(workshop, 0x4592d6, 1.38, 0.52, 1.15, 0.28)
+  piece(workshop, cylinder, 0x56a861, 1.78, 0.46, 1.25, 0.22, 0.48, 0.22)
+  workshop.rotation.y = 0.22
+
+  const paddock = new Group()
+  pad(paddock, 0x4b555d, 0, 0.22, 3.1, 2.25)
+  box(paddock, 0x4b555d, 0, 0.06, 0.1, 4.2, 0.12, 2.95)
+  for (let i = 0; i < 6; i++) {
+    const z = -1.12 + i * 0.49
+    const curbColor = i % 2 === 0 ? 0xe5584f : 0xfff5dc
+    for (const x of [-1.96, 1.96]) box(paddock, curbColor, x, 0.13, z, 0.28, 0.1, 0.45)
+  }
+  for (const x of [-1.52, 1.52]) {
+    box(paddock, 0xfff5dc, x, 1.1, -0.45, 0.3, 2.08, 0.3)
+    ball(paddock, 0xffd24a, x, 2.28, -0.45, 0.22)
+  }
+  box(paddock, 0xe5584f, 0, 1.98, -0.45, 3.44, 0.52, 0.34)
+  for (let i = 0; i < 7; i++) {
+    box(paddock, i % 2 === 0 ? 0x1e272c : 0xfff5dc, -1.2 + i * 0.4, 1.98, -0.26, 0.36, 0.3, 0.06)
+  }
+  // Parked mini go-kart matching Balap Kart style
+  box(paddock, 0x323b40, 0, 0.24, 1.38, 1.06, 0.13, 0.22)
+  box(paddock, 0x35b95a, 0, 0.34, 0.72, 0.9, 0.22, 1.38)
+  box(paddock, 0x35b95a, 0, 0.44, 1.02, 0.72, 0.2, 0.72)
+  box(paddock, 0xffd24a, 0, 0.55, 1.02, 0.36, 0.06, 0.62)
+  for (const hx of [-0.3, 0.3]) ball(paddock, 0xfff3c4, hx, 0.42, 1.39, 0.075)
+  // Seat, tilted steering wheel & rear spoiler
+  box(paddock, 0x262e33, 0, 0.52, 0.44, 0.52, 0.32, 0.14)
+  box(paddock, 0xffd24a, 0, 0.7, 0.43, 0.34, 0.12, 0.1)
+  box(paddock, 0x22282c, 0, 0.66, 0.88, 0.26, 0.07, 0.24).rotation.x = -0.55
+  for (const sx of [-0.28, 0.28]) {
+    box(paddock, 0x2c3438, sx, 0.68, 0.08, 0.09, 0.3, 0.12)
+    piece(paddock, cylinder, 0x9ba6ad, sx * 0.75, 0.46, -0.02, 0.06, 0.26, 0.06).rotation.x = Math.PI / 2
+  }
+  box(paddock, 0xffd24a, 0, 0.84, 0.06, 0.96, 0.08, 0.28)
+  for (const wx of [-0.52, 0.52]) for (const wz of [0.24, 1.16]) {
+    piece(paddock, wheel, 0x262c30, wx, 0.25, wz, 0.2, 0.17, 0.2).rotation.z = Math.PI / 2
+    piece(paddock, wheel, 0xffd24a, wx, 0.25, wz, 0.11, 0.19, 0.11).rotation.z = Math.PI / 2
+  }
+  paddock.rotation.y = 0.16
+
+  const pavilion = new Group()
+  pad(pavilion, 0xd9bd89, 0, 0.38, 2.66, 2.02)
+  box(pavilion, 0xac7451, 0, 0.17, 0.13, 3.82, 0.34, 2.59)
+  box(pavilion, 0xffdfa7, 0, 0.38, 0.13, 3.72, 0.14, 2.57)
+  for (const x of [-1.56, 1.56]) {
+    for (const z of [-0.88, 1.04]) {
+      box(pavilion, 0xc98c65, x, 1.33, z, 0.2, 1.82, 0.2)
+      box(pavilion, colors.cream, x, 0.51, z, 0.3, 0.25, 0.3)
+    }
+  }
+  roof(pavilion, 0xb95a82, 4.08, 2.89, 2.15, 0.95)
+  for (const [index, color] of [0xe66054, 0x508bdb, 0xe66054, 0x508bdb].entries()) {
+    const x = (index - 1.5) * 0.67
+    box(pavilion, 0xf5ce90, x, 0.65, 0.56, 0.61, 0.41, 0.73)
+    if (index % 2) box(pavilion, color, x, 1.07, 0.56, 0.42, 0.42, 0.35)
+    else ball(pavilion, color, x, 1.07, 0.56, 0.235)
+  }
+
+  for (const [i, building] of [market, farm, station, mosque, workshop, paddock, pavilion].entries()) {
     building.position.set(places[i].x, 0, places[i].z)
     buildings.push(building)
     world.add(building)
@@ -479,25 +578,51 @@ export function createWorld() {
   avatar.add(explorer)
   const limbs = [new Group(), new Group(), new Group(), new Group()]
   for (const [i, side] of [-1, 1].entries()) {
+    // Explorer legs + boots with soles & cuffs
     limbs[i].position.set(side * 0.147, 0.41, 0)
-    box(limbs[i], 0x315c56, 0, -0.125, 0, 0.19, 0.28, 0.21)
-    ball(limbs[i], 0x644a39, 0, -0.322, 0.065, 0.12, 0.092, 0.185)
+    box(limbs[i], 0x2f5a54, 0, -0.115, 0, 0.195, 0.26, 0.215)
+    box(limbs[i], 0x457b72, 0, -0.23, 0, 0.21, 0.055, 0.225)
+    ball(limbs[i], 0x6b4b38, 0, -0.31, 0.06, 0.122, 0.09, 0.188)
+    ball(limbs[i], 0xdfcaa0, 0, -0.365, 0.06, 0.124, 0.032, 0.19)
+    // Sleeves, shirt cuffs, and rounded hands
     limbs[i + 2].position.set(side * 0.32, 0.765, 0)
-    ball(limbs[i + 2], 0x4cae86, 0, -0.10, 0, 0.113, 0.206, 0.12)
-    ball(limbs[i + 2], 0xffbf88, 0, -0.265, 0.025, 0.099)
+    ball(limbs[i + 2], 0x49ae86, 0, -0.095, 0, 0.116, 0.205, 0.122)
+    ball(limbs[i + 2], 0xffd77e, 0, -0.195, 0.015, 0.1, 0.036, 0.1)
+    ball(limbs[i + 2], 0xffc38e, 0, -0.265, 0.025, 0.099)
   }
   explorer.add(...limbs)
-  ball(explorer, 0x3fa784, 0, 0.635, 0, 0.29, 0.34, 0.196)
-  ball(explorer, 0xef9b5c, 0, 0.675, -0.173, 0.23, 0.24, 0.15)
-  ball(explorer, 0xffc792, 0, 1.025, 0.05, 0.285, 0.253, 0.247)
-  for (const x of [-0.105, 0.105]) ball(explorer, 0x554436, x, 1.056, 0.274, 0.029, 0.039, 0.021)
-  ball(explorer, 0xce7862, 0, 0.958, 0.284, 0.064, 0.02, 0.012)
-  piece(explorer, cylinder, 0xffca64, 0, 1.233, 0.035, 0.386, 0.075, 0.316)
-  ball(explorer, 0xfdb957, 0, 1.287, 0.032, 0.263, 0.147, 0.23)
-  piece(explorer, cylinder, 0xb87343, 0, 1.269, 0.034, 0.264, 0.044, 0.233)
+  // Tunic torso, waist belt + golden buckle, explorer kerchief & detailed backpack
+  ball(explorer, 0x3ea683, 0, 0.635, 0, 0.295, 0.34, 0.205)
+  piece(explorer, cylinder, 0x6d472d, 0, 0.505, 0, 0.282, 0.06, 0.195)
+  box(explorer, 0xffd24a, 0, 0.505, 0.195, 0.1, 0.075, 0.035)
+  piece(explorer, cylinder, 0xf6b952, 0, 0.855, 0.02, 0.205, 0.075, 0.165)
+  ball(explorer, 0xf39347, 0, 0.79, 0.16, 0.11, 0.085, 0.04)
+  for (const side of [-1, 1]) box(explorer, 0xc97336, side * 0.145, 0.68, 0.01, 0.055, 0.27, 0.35)
+  ball(explorer, 0xef9b5c, 0, 0.665, -0.185, 0.235, 0.245, 0.155)
+  box(explorer, 0xd87f3c, 0, 0.755, -0.21, 0.31, 0.075, 0.2)
+  box(explorer, 0xffd24a, 0, 0.64, -0.335, 0.075, 0.05, 0.025)
+  // Head, hair curls, ears, expressive sparkling eyes, rosy cheeks, nose & smile
+  ball(explorer, 0xffc792, 0, 1.025, 0.05, 0.288, 0.256, 0.25)
+  for (const side of [-1, 1]) {
+    ball(explorer, 0xffbd85, side * 0.275, 1.015, 0.035, 0.058, 0.068, 0.042)
+    ball(explorer, 0x6b452c, side * 0.22, 1.13, -0.02, 0.095, 0.09, 0.12)
+    ball(explorer, 0xffffff, side * 0.105, 1.056, 0.272, 0.044, 0.052, 0.02)
+    ball(explorer, 0x2c241d, side * 0.105, 1.056, 0.285, 0.029, 0.037, 0.018)
+    ball(explorer, 0xffffff, side * 0.114, 1.068, 0.298, 0.011, 0.013, 0.008)
+    ball(explorer, 0x4f3524, side * 0.105, 1.125, 0.268, 0.044, 0.012, 0.012)
+    ball(explorer, 0xf49686, side * 0.17, 0.995, 0.244, 0.048, 0.032, 0.018)
+  }
+  ball(explorer, 0x6b452c, 0, 1.12, -0.145, 0.245, 0.135, 0.12)
+  ball(explorer, 0xeb9e6d, 0, 1.015, 0.296, 0.034, 0.026, 0.024)
+  ball(explorer, 0xc66452, 0, 0.954, 0.286, 0.066, 0.022, 0.012)
+  // Explorer hat with ribbon band & front star emblem
+  piece(explorer, cylinder, 0xffca64, 0, 1.233, 0.035, 0.395, 0.072, 0.325)
+  ball(explorer, 0xfdb957, 0, 1.289, 0.032, 0.265, 0.15, 0.232)
+  piece(explorer, cylinder, 0xb87343, 0, 1.269, 0.034, 0.268, 0.046, 0.236)
+  ball(explorer, 0xfff0aa, 0, 1.29, 0.262, 0.045, 0.045, 0.022)
   avatar.traverse(object => { if (object instanceof Mesh) object.castShadow = false })
   avatar.scale.setScalar(1.16)
   world.add(avatar)
 
-  return { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden, tractor }
+  return { world, buildings, entrances, butterflies, avatar, explorer, limbs, garden, tractor, fishing }
 }

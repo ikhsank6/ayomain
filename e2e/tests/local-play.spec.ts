@@ -117,3 +117,67 @@ test('hijaiyah garden rotates challenge modes and lights all six star lanterns',
   await game.getByRole('button', { name: 'Selesai', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Hebat, kamu berhasil!' })).toBeVisible()
 })
+
+test('shape builder assembles all six 3D wooden toys step by step', async ({ page }) => {
+  await page.goto('/main/shape-builder')
+  const game = page.frameLocator('iframe')
+  await game.getByRole('button', { name: 'Mulai', exact: true }).click()
+  const progress = game.getByRole('progressbar', { name: 'Ronde selesai' })
+  const heading = game.locator('.board h2')
+  const detail = game.locator('.board p')
+
+  for (let level = 1; level <= 6; level++) {
+    await expect(heading).toHaveText(/^Rakit /)
+    if (level === 1) await game.getByRole('button', { name: 'Putar Roket 3D', exact: true }).press('Enter')
+    const steps = level <= 2 ? 2 : 3
+    for (let step = 1; step <= steps; step++) {
+      await expect(detail).toHaveText(new RegExp(`\\(${step}/${steps}\\)$`))
+      const text = (await detail.textContent())!
+      const targetLabel = text.replace(/^Pasang /, '').replace(/\s*\(\d+\/\d+\)$/, '')
+      await game.getByRole('button', { name: targetLabel, exact: true }).press('Enter')
+    }
+    await expect(progress).toHaveAttribute('aria-valuenow', String(level))
+  }
+
+  await expect(game.getByRole('heading', { name: 'Semua mainan selesai dirakit!' })).toBeVisible()
+  const toys = game.locator('.actions button')
+  await expect(toys).toHaveCount(6)
+  await toys.first().press('Enter')
+  await game.getByRole('button', { name: 'Selesai', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Hebat, kamu berhasil!' })).toBeVisible()
+})
+
+test('kart racing runs 3d countdown, racer picker, steering, drift, and minimap HUD', async ({ page }) => {
+  await page.goto('/main/kart-racing')
+  const game = page.frameLocator('iframe')
+  await game.getByRole('radio', { name: /Rubah/i }).click()
+  await game.getByRole('button', { name: 'Mulai Balapan', exact: true }).click()
+  await expect(game.locator('#hud')).toBeVisible()
+  await expect(game.locator('#racer-badge')).toHaveText('🦊')
+  await expect(game.locator('#dash-gauge')).toBeVisible()
+  await expect(game.locator('#lap')).toHaveText('1/3')
+  await expect(game.locator('#minimap-dots circle')).toHaveCount(4)
+  await expect(game.locator('#banner')).toHaveText('MELAJU!', { timeout: 6000 })
+
+  const beforeDot = await game.locator('#minimap-dots circle').first().evaluate(el => ({
+    cx: Number(el.getAttribute('cx')),
+    cy: Number(el.getAttribute('cy')),
+  }))
+  await game.locator('#btn-left').dispatchEvent('pointerdown', { button: 0 })
+  await page.waitForTimeout(350)
+  await game.locator('#btn-left').dispatchEvent('pointerup')
+  await game.locator('#btn-drift').dispatchEvent('pointerdown', { button: 0 })
+  await page.waitForTimeout(250)
+  await game.locator('#btn-drift').dispatchEvent('pointerup')
+
+  await expect.poll(async () => {
+    const afterDot = await game.locator('#minimap-dots circle').first().evaluate(el => ({
+      cx: Number(el.getAttribute('cx')),
+      cy: Number(el.getAttribute('cy')),
+    }))
+    return Math.hypot(afterDot.cx - beforeDot.cx, afterDot.cy - beforeDot.cy)
+  }).toBeGreaterThan(1)
+
+  await page.getByRole('button', { name: 'Jeda', exact: true }).click()
+  await expect(game.getByRole('heading', { name: 'Istirahat sebentar' })).toBeVisible()
+})

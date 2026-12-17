@@ -3,6 +3,9 @@ import counting from '../../../../games/counting-fruits/public/manifest.json'
 import animals from '../../../../games/animal-matching/public/manifest.json'
 import alphabet from '../../../../games/alphabet-learning/public/manifest.json'
 import hijaiyah from '../../../../games/hijaiyah-learning/public/manifest.json'
+import shapes from '../../../../games/shape-builder/public/manifest.json'
+import kart from '../../../../games/kart-racing/public/manifest.json'
+import patterns from '../../../../games/pattern-play/public/manifest.json'
 
 const categoryList: Omit<Category, 'games_count'>[] = [
   { id: 1, slug: 'matematika', name: 'Matematika' },
@@ -61,6 +64,27 @@ const games = [
     learning_objectives: 'Mengenali bentuk, titik, dan bunyi huruf Hijaiyah beserta kosakata awalnya.',
     how_to_play: 'Perhatikan petunjuk di lentera taman, lalu ketuk batu huruf Hijaiyah yang sesuai.',
     estimated_minutes: 5,
+  }),
+  game(shapes as Manifest, {
+    category: categoryList[3],
+    description: 'Rakit enam mainan kayu 3D dari balok kubus, bola, kerucut, dan tabung.',
+    learning_objectives: 'Mengenali bentuk geometri 3D, warna, dan logika susunan ruang.',
+    how_to_play: 'Putar meja kerja 3D untuk melihat bayangan mainan, lalu ketuk balok bentuk dan warna yang sesuai.',
+    estimated_minutes: 5,
+  }),
+  game(kart as Manifest, {
+    category: categoryList[5],
+    description: 'Balapan gokart 3D ala sirkuit tropis dengan turbo, drift, dan kotak kejutan.',
+    learning_objectives: 'Melatih koordinasi arah, fokus, dan ketangkasan mengambil keputusan cepat.',
+    how_to_play: 'Belok kiri dan kanan untuk melewati panah turbo, ambil kotak tanda tanya, dan selesaikan 3 putaran.',
+    estimated_minutes: 4,
+  }),
+  game(patterns as Manifest, {
+    category: categoryList[3],
+    description: 'Lengkapi enam pola warna dan bentuk dengan keping 3D.',
+    learning_objectives: 'Mengenali urutan berulang dan menebak bagian yang hilang.',
+    how_to_play: 'Lihat keping yang berulang, lalu pilih bentuk dan warna yang pas untuk tempat kosong.',
+    estimated_minutes: 3,
   }),
 ]
 

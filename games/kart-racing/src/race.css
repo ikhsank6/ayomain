@@ -1,0 +1,296 @@
+@font-face {
+  font-family: 'Lilita One';
+  src: url('../../../packages/game-kit/src/assets/lilita-one.woff2') format('woff2');
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { touch-action: manipulation; overscroll-behavior: none; }
+body { margin: 0; color: #24322a; background: #5eb9d9; font: 700 16px "Trebuchet MS", system-ui, sans-serif; user-select: none; }
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+#game {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.stage, .stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hud {
+  position: absolute;
+  inset: max(12px, env(safe-area-inset-top)) 14px auto;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border: 2px solid #422c1c;
+  border-radius: 12px;
+  background: #815330eb;
+  color: #fff2d5;
+  font-size: clamp(0.78rem, 2vw, 0.96rem);
+  box-shadow: 0 3px 0 #42301d;
+  white-space: nowrap;
+}
+.stat-pill strong { font-family: 'Lilita One', system-ui, sans-serif; font-weight: 400; color: #ffd966; margin-left: 2px; }
+.stat-rank { background: #1e5945eb; border-color: #ffe399; }
+.racer-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid #fff7e0;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.hud-center {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.item-box {
+  width: 58px;
+  height: 58px;
+  border: 3px solid #7d461c;
+  border-radius: 14px;
+  background: radial-gradient(circle at 35% 30%, #ffe68e, #f2a135);
+  box-shadow: 0 4px 0 #6e3c16, 0 8px 14px #182b294d;
+  font-size: 1.9rem;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+
+.countdown, .banner {
+  padding: 6px 16px;
+  border: 2px solid #2b4437;
+  border-radius: 14px;
+  background: #fff4d2eb;
+  color: #214536;
+  font: 400 clamp(1.4rem, 4vw, 2.4rem) / 1.1 'Lilita One', system-ui, sans-serif;
+  box-shadow: 0 4px 0 #21453680;
+  white-space: nowrap;
+}
+.banner { font-size: clamp(1rem, 2.8vw, 1.5rem); }
+
+.race-minimap {
+  justify-self: end;
+  width: clamp(78px, 14vw, 108px);
+  height: clamp(78px, 14vw, 108px);
+  padding: 6px;
+  border: 2px solid #9ccbb0;
+  border-radius: 14px;
+  background: #143d34cc;
+  box-shadow: 0 3px 0 #12352fc0;
+}
+
+.dash-gauge {
+  position: absolute;
+  left: 50%;
+  bottom: max(84px, calc(env(safe-area-inset-bottom) + 84px));
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 2px solid #9ccbb0;
+  border-radius: 14px;
+  background: #143d34d9;
+  box-shadow: 0 3px 0 #12352fc0;
+  pointer-events: none;
+}
+
+.speed-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: #fff6df;
+  min-width: 56px;
+}
+.speed-readout strong {
+  font-family: 'Lilita One', system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #ffd966;
+}
+.speed-readout span { font-size: 0.68rem; opacity: 0.85; }
+
+.gauge-bars { display: grid; gap: 4px; width: 92px; }
+.gauge-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #0d2621;
+  overflow: hidden;
+  border: 1px solid #35695b;
+}
+.drift-track { height: 5px; }
+.gauge-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 80ms linear;
+}
+.speed-fill { background: linear-gradient(90deg, #43d675, #ffd646); }
+.drift-fill { background: linear-gradient(90deg, #49d5ff, #ff8f2b); }
+.drift-fill.ready { background: #ffe54f; box-shadow: 0 0 8px #ffd84d; }
+
+.controls {
+  position: absolute;
+  inset: auto 14px max(14px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.steer-pad, .action-pad {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.ctrl-btn {
+  min-width: 64px;
+  min-height: 60px;
+  padding: 0 14px;
+  border: 2px solid #9ccbb0;
+  border-radius: 16px;
+  background: #143d34d9;
+  color: #fff6df;
+  font-size: 1.25rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #12352fc0;
+}
+.ctrl-btn:active:not(:disabled), .ctrl-btn.pressed { transform: translateY(2px); background: #266b58; }
+.ctrl-btn:disabled { opacity: 0.45; cursor: default; }
+.ctrl-drift { background: #366f53e6; border-color: #ffe399; }
+.ctrl-item { background: #8a512ae6; border-color: #ffd36e; min-width: 60px; }
+
+.key-hint {
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid #d5e8bf8f;
+  border-radius: 10px;
+  background: #143d34d9;
+  color: #fffce7;
+  font-size: 0.78rem;
+}
+
+.splash, .overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: end center;
+  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #16332a12 0%, #16332a45 55%, #16332ab0 100%);
+}
+.overlay { place-items: center; background: #1e372de8; color: #fff4d8; text-align: center; }
+
+.splash-card {
+  width: min(500px, 100%);
+  padding: 18px 20px 20px;
+  border: 3px solid #fff2c6;
+  border-radius: 22px;
+  background: #fff5daf2;
+  text-align: center;
+  box-shadow: 0 8px 0 #5b41298c, 0 18px 34px #11241f55;
+}
+.splash-card h1 {
+  margin: 0 0 6px;
+  color: #ffbd42;
+  font: 400 clamp(2rem, 6vw, 3.1rem) / 1 'Lilita One', system-ui, sans-serif;
+  -webkit-text-stroke: 0.05em #203b2b;
+  paint-order: stroke fill;
+}
+.splash-card p { margin: 0 0 12px; color: #2b4536; line-height: 1.35; font-size: clamp(0.86rem, 2.2vw, 0.98rem); }
+
+.racer-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.racer-card {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border: 2px solid #d9c496;
+  border-radius: 14px;
+  background: #fffbf0;
+  color: #243b2f;
+  font-size: 0.82rem;
+  box-shadow: 0 3px 0 #c9b07f;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+.racer-card.active {
+  border-color: #26704e;
+  background: #eafae8;
+  box-shadow: 0 3px 0 #26704e;
+  transform: translateY(-2px);
+}
+.racer-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px #18302833;
+  font-size: 1.25rem;
+}
+.racer-name { font-weight: 800; font-size: 0.8rem; }
+
+.start-btn {
+  min-height: 56px;
+  padding: 0 28px;
+  border: 2px solid #143626;
+  border-radius: 14px;
+  background: #2a6848;
+  color: #fff3d3;
+  font: 400 1.45rem / 1 'Lilita One', system-ui, sans-serif;
+  box-shadow: 0 4px 0 #173b2c;
+}
+.start-btn:active { transform: translateY(2px); }
+
+@media (pointer: coarse) {
+  .key-hint { display: none; }
+}
+@media (min-width: 680px) {
+  .dash-gauge { bottom: 54px; }
+}
+@media (orientation: portrait) {
+  .hud { top: max(68px, calc(env(safe-area-inset-top) + 64px)); grid-template-columns: 1fr auto; }
+  .hud-center { grid-column: 1 / -1; order: 3; }
+}

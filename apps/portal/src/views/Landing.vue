@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { Droplets, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, ShoppingBasket, Sprout, Tractor, UsersRound, X } from 'lucide-vue-next'
+import { Droplets, Fish, Gamepad2, Keyboard, Map as MapIcon, Menu, Play, RotateCcw, Shield, Shovel, ShoppingBasket, Sprout, Tractor, UsersRound, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import WorldJoystick from '../components/WorldJoystick.vue'
 import WorldMinimap from '../components/WorldMinimap.vue'
-import { places, tractorHome, tractorReach, type Place } from '../lib/world/places'
+import { fishingSpot, isNearFishingSpot, places, tractorHome, type FishingPhase, type Place } from '../lib/world/places'
+import { fishSpecies, fishTypes, type FishSpecies } from '../lib/world/fishing'
 import { crops, cropTypes, gardenEntrance, isNearOrchard, orchardEntrance, orchardParking, plantStage, plotPlant, type Crop, type GardenAction, type GardenPlot, type GardenTool } from '../lib/world/garden'
-import type { AvatarPose, WorldPoint } from '../lib/world/minimap'
+import { canReachTractor, type AvatarPose, type WorldPoint } from '../lib/world/minimap'
 import { useGarden } from '../lib/world/use-garden'
 import type { Marker, WorldControls } from '../lib/world/scene'
 import '../styles/landing.css'
@@ -20,6 +21,7 @@ const avatarMarker = shallowRef<Marker>()
 const avatarPose = shallowRef<AvatarPose>({ x: -0.55, z: 4.6, heading: 0 })
 const gardenMarker = shallowRef<Marker>()
 const orchardMarker = shallowRef<Marker>()
+const lakeMarker = shallowRef<Marker>()
 const tractorMarker = shallowRef<Marker>()
 const tractorPosition = shallowRef<WorldPoint>(tractorHome)
 const nearby = shallowRef<Place>()
@@ -33,7 +35,10 @@ const seedsOpen = ref(false)
 const tool = ref<GardenTool>()
 const selectedCrop = ref<Crop>()
 const savingGarden = ref(false)
-const gardenNotice = ref('')
+const activityNotice = ref('')
+const fishingPhase = ref<FishingPhase>()
+const fishCaught = ref<Partial<Record<FishSpecies, number>>>({})
+const discoveredFish = computed(() => Object.keys(fishCaught.value).length)
 const { garden, temporary, act } = useGarden(() =>
   state.value === 'ready' && !menuOpen.value && !seedsOpen.value,
 )
@@ -41,10 +46,10 @@ const plant = computed(() => nearbyPlot.value === undefined ? undefined : plotPl
 const stage = computed(() => plantStage(plant.value))
 const basketItems = computed(() => cropTypes.filter(crop => garden.value.basket[crop] > 0))
 const driving = computed(() => avatarPose.value.driving === true)
-const tractorNearby = computed(() => !driving.value &&
-  Math.hypot(avatarPose.value.x - tractorPosition.value.x, avatarPose.value.z - tractorPosition.value.z) <= tractorReach)
+const tractorNearby = computed(() => !driving.value && canReachTractor(avatarPose.value, tractorPosition.value))
 const orchardNearby = computed(() => isNearOrchard(avatarPose.value.x, avatarPose.value.z))
-const nearbyLocationId = computed(() => nearby.value?.slug ?? (orchardNearby.value ? 'orchard'
+const fishingNearby = computed(() => !mapOpen.value && !driving.value && isNearFishingSpot(avatarPose.value.x, avatarPose.value.z))
+const nearbyLocationId = computed(() => nearby.value?.slug ?? (fishingNearby.value ? 'lake' : orchardNearby.value ? 'orchard'
   : tractorNearby.value ? 'tractor' : nearbyPlot.value !== undefined ? 'garden' : undefined))
 const tools = [
   { id: 'hoe', label: 'Cangkul', choose: 'Pilih cangkul', icon: Shovel, hint: 'Ketuk rumput bergaris untuk membuka petak.' },
@@ -65,8 +70,12 @@ const market = places.find(place => place.slug === 'counting-fruits')!
 let world: WorldControls | undefined
 let disposed = false
 let noticeTimer: ReturnType<typeof setTimeout>
+let biteTimer: ReturnType<typeof setTimeout>
 
 watch(garden, value => world?.showGarden(value))
+watch(avatarPose, (pose, previous) => {
+  if (pose.x !== previous.x || pose.z !== previous.z || pose.driving) stopFishing()
+})
 
 function gameRoute(place: Place) {
   return { path: '/main/' + place.slug, state: { fromWorld: true } }
@@ -77,6 +86,7 @@ function enter(place: Place) {
 }
 
 function fallback() {
+  stopFishing()
   world?.dispose()
   world = undefined
   nearby.value = undefined
@@ -95,16 +105,18 @@ onMounted(async () => {
       avatarMarker: marker => { avatarMarker.value = marker },
       avatarPose: pose => {
         avatarPose.value = pose
-        if (!pose.target) targetLocationId.value = undefined
+        if (!pose.path) targetLocationId.value = undefined
       },
       gardenMarker: marker => { gardenMarker.value = marker },
       orchardMarker: marker => { orchardMarker.value = marker },
+      lakeMarker: marker => { lakeMarker.value = marker },
       tractorMarker: (marker, point) => {
         tractorMarker.value = marker
         if (point.x !== tractorPosition.value.x || point.z !== tractorPosition.value.z) tractorPosition.value = point
       },
       nearbyPlot: index => { nearbyPlot.value = index },
       usePlot,
+      fish,
       nearby: place => { nearby.value = place },
       enter,
       unavailable: fallback,
@@ -119,16 +131,19 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   disposed = true
   clearTimeout(noticeTimer)
+  clearTimeout(biteTimer)
   world?.dispose()
   world = undefined
 })
 
 function toggleMap() {
   mapOpen.value = !mapOpen.value
+  if (mapOpen.value) stopFishing()
   world?.overview(mapOpen.value)
 }
 
 function openMenu() {
+  stopFishing()
   menu.value?.showModal()
   menuOpen.value = true
   world?.pause(true)
@@ -144,6 +159,7 @@ function steer(x: number, y: number) {
 }
 
 function navigateTo(point: WorldPoint, locationId?: string) {
+  stopFishing()
   if (mapOpen.value) toggleMap()
   if (locationId && locationId !== 'garden' && locationId !== 'orchard') equipTool()
   targetLocationId.value = locationId
@@ -164,10 +180,37 @@ function visitMarket() {
   navigateTo({ x: market.entrance[0], z: market.entrance[1] }, market.slug)
 }
 
-function showGardenNotice(notice: string) {
-  gardenNotice.value = notice
+function showNotice(notice: string) {
+  activityNotice.value = notice
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { gardenNotice.value = '' }, 3_200)
+  noticeTimer = setTimeout(() => { activityNotice.value = '' }, 3_200)
+}
+
+function stopFishing() {
+  if (fishingPhase.value !== undefined) {
+    clearTimeout(biteTimer)
+    fishingPhase.value = undefined
+  }
+  world?.showFishing()
+}
+
+function fish() {
+  if (!fishingNearby.value || menuOpen.value || seedsOpen.value || fishingPhase.value === 'waiting') return
+  if (fishingPhase.value === 'bite') {
+    fishingPhase.value = undefined
+    const species = world?.reelInFish()
+    if (!species) return
+    fishCaught.value[species] = (fishCaught.value[species] ?? 0) + 1
+    showNotice(`Kamu menangkap ${fishSpecies[species].name}!`)
+    return
+  }
+  equipTool()
+  fishingPhase.value = 'waiting'
+  world?.showFishing('waiting')
+  biteTimer = setTimeout(() => {
+    fishingPhase.value = 'bite'
+    world?.showFishing('bite')
+  }, 2_400)
 }
 
 async function changeGarden(action: GardenAction, notice = '') {
@@ -177,7 +220,7 @@ async function changeGarden(action: GardenAction, notice = '') {
     const changed = await act(action)
     if (changed && !disposed) {
       if (action.type !== 'deliver') world?.playGardenEffect(action.type === 'plant' ? 'seed' : action.type, action.plot)
-      if (notice) showGardenNotice(notice)
+      if (notice) showNotice(notice)
     }
   } finally { savingGarden.value = false }
 }
@@ -188,6 +231,7 @@ function equipTool(next?: GardenTool) {
 }
 
 function openSeedPicker(plot?: GardenPlot) {
+  stopFishing()
   seedPlot.value = plot
   seedsOpen.value = true
   seedPicker.value?.showModal()
@@ -288,6 +332,10 @@ function isVisible(point?: Marker) {
           @click="visitTractor" :style="{ left: 'clamp(56px, ' + tractorMarker.x + '%, calc(100% - 56px))', top: tractorMarker.y + '%' }">
           <span class="world-pin-icon" aria-hidden="true">🚜</span> Traktor
         </button>
+        <button v-if="!fishingNearby && lakeMarker && isVisible(lakeMarker)" class="world-pin world-pin--lake" aria-label="Ke danau" type="button"
+          @click="navigateTo(fishingSpot, 'lake')" :style="{ left: 'clamp(56px, ' + lakeMarker.x + '%, calc(100% - 56px))', top: lakeMarker.y + '%' }">
+          <span class="world-pin-icon" aria-hidden="true">🎣</span> Danau
+        </button>
       </nav>
 
       <span v-if="mapOpen && avatarMarker" class="world-avatar" :style="{ left: avatarMarker.x + '%', top: avatarMarker.y + '%' }" aria-hidden="true">Kamu</span>
@@ -323,9 +371,25 @@ function isVisible(point?: Marker) {
         <span v-for="crop in basketItems" :key="crop">{{ crops[crop].icon }} {{ garden.basket[crop] }}</span>
         <button v-if="nearby !== market" type="button" @click="visitMarket">Bawa ke Lapak Buah</button>
       </div>
-      <p v-if="gardenNotice" class="world-garden-notice" role="status">{{ gardenNotice }}</p>
+      <p v-if="activityNotice" class="world-activity-notice" role="status">{{ activityNotice }}</p>
 
-      <div v-if="driving || tractorNearby || nearby || (nearbyPlot !== undefined && !mapOpen)" class="world-actions" :class="{ 'world-actions--farming': toolbarVisible }">
+      <div v-if="driving || tractorNearby || fishingNearby || nearby || (nearbyPlot !== undefined && !mapOpen)" class="world-actions" :class="{ 'world-actions--farming': toolbarVisible }">
+        <details v-if="fishingNearby" class="world-fish-collection">
+          <summary>Jenis ikan {{ discoveredFish }}/{{ fishTypes.length }}</summary>
+          <ul aria-label="Koleksi ikan">
+            <li v-for="species in fishTypes" :key="species">
+              <span class="world-fish-color" :style="{ backgroundColor: fishSpecies[species].color }" aria-hidden="true"></span>
+              {{ fishSpecies[species].name }}
+              <strong>{{ fishCaught[species] ?? 0 }}</strong>
+            </li>
+          </ul>
+        </details>
+        <button v-if="fishingNearby" type="button" class="world-enter world-fishing-action" aria-keyshortcuts="F"
+          :aria-disabled="fishingPhase === 'waiting'" @click="fish">
+          <Fish :size="19" aria-hidden="true" />
+          <span aria-live="polite">{{ fishingPhase === 'waiting' ? 'Menunggu ikan…' : fishingPhase === 'bite' ? 'Tarik pancing!' : 'Lempar pancing' }}</span>
+          <kbd aria-hidden="true">F</kbd>
+        </button>
         <button v-if="driving || tractorNearby" type="button" class="world-enter world-tractor-action" aria-keyshortcuts="E" @click="world?.toggleTractor()">
           <Tractor :size="21" aria-hidden="true" /> {{ driving ? 'Turun dari traktor' : 'Naik traktor' }} <kbd aria-hidden="true">E</kbd>
         </button>

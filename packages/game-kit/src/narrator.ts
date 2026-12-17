@@ -1,8 +1,9 @@
 export class Narrator {
   private playback = new Audio()
   private muted = false
+  private utterance?: SpeechSynthesisUtterance
 
-  constructor(private clips: Readonly<Record<string, string>> = {}) {}
+  constructor(private clips: Readonly<Record<string, string>> = {}, private speechLanguage?: string) {}
 
   setMuted(value: boolean) {
     this.muted = value
@@ -10,15 +11,26 @@ export class Narrator {
   }
   stop() {
     this.playback.pause()
+    if (this.utterance) {
+      window.speechSynthesis?.cancel()
+      this.utterance = undefined
+    }
   }
 
-  say(key: string) {
+  say(key: string, text?: string) {
     if (this.muted) return
     this.stop()
     const source = this.clips[key]
-    if (!source) return
-    this.playback.src = source
-    void this.playback.play().catch(() => {})
+    if (source) {
+      this.playback.src = source
+      void this.playback.play().catch(() => {})
+    } else if (text && this.speechLanguage && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = this.speechLanguage
+      utterance.rate = 0.85
+      this.utterance = utterance
+      window.speechSynthesis.speak(utterance)
+    }
   }
 }
 

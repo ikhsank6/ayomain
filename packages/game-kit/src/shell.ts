@@ -32,6 +32,7 @@ export interface ShellOptions {
   levels: number
   allowStandalone: boolean
   voiceClips: Readonly<Record<string, string>>
+  speechLanguage?: string
   build(context: ShellContext): ShellGame
 }
 
@@ -132,7 +133,7 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     }
 
     const session = createSession({ levels: options.levels })
-    const narrator = new Narrator(options.voiceClips)
+    const narrator = new Narrator(options.voiceClips, options.speechLanguage)
     narrator.setMuted(sdk.muted)
     let audio: AudioContext | undefined
     let paused = false
@@ -163,7 +164,7 @@ export async function launchShell(options: ShellOptions): Promise<void> {
     }
     const say = (text: string, clip: string) => {
       announcement.textContent = text
-      narrator.say(clip)
+      narrator.say(clip, text)
     }
 
     function updateProgress() {

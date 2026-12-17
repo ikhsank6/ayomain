@@ -64,7 +64,7 @@ test('a palm grows in the new field, bears fruit again, and delivers from a lega
   const garden = restoreGarden({ ...newGarden(), basket: { tomato: 2, carrot: 1 }, delivered: { tomato: 4 } })
   const plot = '13,12'
   expect(fieldPlotAt(13, 12)).toBe(plot)
-  expect(garden.basket).toEqual({ tomato: 2, carrot: 1, palm: 0 })
+  expect(garden.basket).toEqual({ tomato: 2, carrot: 1, strawberry: 0, palm: 0 })
   expect(useGardenAction(garden, { type: 'hoe', plot }, 0)).toBe(true)
   expect(useGardenAction(garden, { type: 'plant', crop: 'palm', plot }, 0)).toBe(true)
   expect(useGardenAction(garden, { type: 'water', plot }, 0)).toBe(true)
@@ -74,7 +74,22 @@ test('a palm grows in the new field, bears fruit again, and delivers from a lega
   expect(plotPlant(garden, plot)).toMatchObject({ crop: 'palm', regrowing: true })
   expect(plantStage(plotPlant(garden, plot))).not.toBe('ripe')
   expect(useGardenAction(garden, { type: 'deliver' }, harvestTime)).toBe(true)
-  expect(garden.delivered).toEqual({ tomato: 6, carrot: 1, palm: 1 })
+  expect(garden.delivered).toEqual({ tomato: 6, carrot: 1, strawberry: 0, palm: 1 })
   growGarden(garden, harvestTime, harvestTime + 40_000)
   expect(plantStage(plotPlant(garden, plot))).toBe('ripe')
+})
+
+test('strawberries can be planted in an existing bed and delivered alongside older produce', () => {
+  const garden = restoreGarden({ ...newGarden(), basket: { tomato: 1 }, delivered: { carrot: 2 } })
+  expect(useGardenAction(garden, { type: 'plant', plot: 0, crop: 'strawberry' }, 0)).toBe(true)
+  expect(useGardenAction(garden, { type: 'water', plot: 0 }, 0)).toBe(true)
+  const harvestTime = crops.strawberry.growthMs
+  growGarden(garden, 0, harvestTime - 1)
+  expect(useGardenAction(garden, { type: 'harvest', plot: 0 }, harvestTime - 1)).toBe(false)
+  growGarden(garden, harvestTime - 1, harvestTime)
+  expect(useGardenAction(garden, { type: 'harvest', plot: 0 }, harvestTime)).toBe(true)
+  expect(garden.basket.strawberry).toBe(1)
+  expect(useGardenAction(garden, { type: 'deliver' }, harvestTime)).toBe(true)
+  expect(garden.delivered).toEqual({ tomato: 1, carrot: 2, strawberry: 1, palm: 0 })
+  expect(garden.plots[0]).toBeNull()
 })

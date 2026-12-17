@@ -1,23 +1,35 @@
 import { gardenBedZ, gardenEntrance, orchardEntrance } from './garden'
-import { places, tractorHome } from './places'
+import { fences, fencePostWidth, fishingSpot, lake, places, tractorHome, tractorReach } from './places'
 
 export type WorldPoint = { x: number; z: number }
-export type AvatarPose = { x: number; z: number; heading: number; target?: WorldPoint; driving?: boolean }
+export type AvatarPose = { x: number; z: number; heading: number; path?: readonly WorldPoint[]; driving?: boolean }
 
 export const worldBounds = { minX: -25, maxX: 31, minZ: -16, maxZ: 26 } as const
 export const tractorClearance = 0.58
-const buildingPadding = { x: 2.1, z: 1.24 } as const
-const obstacleMargin = { x: 2.16, z: 1.3 } as const
-const cornerOffset = { x: 2.38, z: 1.5 } as const
+const walkerRadius = 0.27
+const cornerMargin = 0.18
+const fencePadding = fencePostWidth / 2 + walkerRadius
+const obstacles = [
+  ...places.map(({ x, z }) => ({ x, z, halfX: 2.1, halfZ: 1.24 })),
+  ...fences.map(({ x, z, endX, endZ }) => ({
+    x: (x + endX) / 2,
+    z: (z + endZ) / 2,
+    halfX: (endX - x) / 2 + fencePadding,
+    halfZ: (endZ - z) / 2 + fencePadding,
+  })),
+]
 
 export function isInWorld(x: number, z: number) {
   return x > worldBounds.minX && x < worldBounds.maxX && z > worldBounds.minZ && z < worldBounds.maxZ
 }
 
 export function isMoveable(x: number, z: number, clearance = 0) {
-  return isInWorld(x - clearance, z - clearance) && isInWorld(x + clearance, z + clearance) && !places.some(place =>
-    Math.abs(x - place.x) < buildingPadding.x + clearance && Math.abs(z - place.z) < buildingPadding.z + clearance,
-  )
+  const point = { x, z }
+  return isSegmentClear(point, point, clearance)
+}
+
+export function canReachTractor(player: WorldPoint, tractor: WorldPoint) {
+  return Math.hypot(player.x - tractor.x, player.z - tractor.z) <= tractorReach && isSegmentClear(player, tractor)
 }
 
 export const worldWidth = worldBounds.maxX - worldBounds.minX
@@ -54,6 +66,9 @@ const labelSides: Record<string, 'top' | 'bottom'> = {
   'animal-matching': 'top',
   'alphabet-learning': 'top',
   'hijaiyah-learning': 'bottom',
+  'shape-builder': 'top',
+  'kart-racing': 'top',
+  'pattern-play': 'bottom',
 }
 
 export const minimapLocations: MinimapLocation[] = [
@@ -82,6 +97,7 @@ export const minimapLocations: MinimapLocation[] = [
   ...[
     { id: 'tractor', name: 'Traktor', symbol: '🚜', color: 'tractor', ...tractorHome, target: tractorHome, labelSide: 'bottom' as const },
     { id: 'orchard', name: 'Kebun Sawit', symbol: '🌴', color: 'garden', x: 17.4, z: 16, target: orchardEntrance, labelSide: 'top' as const },
+    { id: 'lake', name: 'Danau', symbol: '🎣', color: 'lake', x: lake.x, z: lake.z, target: fishingSpot, labelSide: 'top' as const },
   ].map(loc => ({ ...loc, pos: toMinimapPercent(loc.x, loc.z) })),
 ]
 
@@ -92,6 +108,10 @@ export const minimapRoads = [
   'M -0.24 6.95 L 3.5 7.13 L 8.9 6.98 Q 11.5 7.1 11.5 10.2 L 11.4 22.5 Q 12 23.8 15 23.8 L 23 23.8 Q 25 23.8 25 21 L 25 12 Q 25 8 20 8 Q 18.5 7 18 5.6',
   'M 11.4 17.25 L 24.8 17.25',
   'M 0.65 9.1 Q -1.5 12.4 -6.5 14.6',
+  'M -6.5 14.6 Q -10 15.3 -12.3 17.2 Q -14.3 18.45 -16.4 17.75',
+  'M 19.0 5.8 L 19.0 4.4',
+  'M -17.4 0.2 L -18.8 1.8',
+  'M 2.55 19.5 Q 0.65 20.03 -1.05 19.55',
 ] as const
 
 export const minimapBeds = [3.0, 5.55, 8.1].map(x => ({
@@ -144,7 +164,22 @@ function segmentHitsBox(a: WorldPoint, b: WorldPoint, cx: number, cz: number, hx
 }
 
 export function isSegmentClear(a: WorldPoint, b: WorldPoint, clearance = 0) {
-  return !places.some(place => segmentHitsBox(a, b, place.x, place.z, obstacleMargin.x + clearance, obstacleMargin.z + clearance))
+  return [a, b].every(({ x, z }) => isInWorld(x - clearance, z - clearance) && isInWorld(x + clearance, z + clearance)) &&
+    !obstacles.some(({ x, z, halfX, halfZ }) => segmentHitsBox(a, b, x, z, halfX + clearance, halfZ + clearance)) &&
+    !segmentHitsLake(a, b, clearance)
+}
+
+function segmentHitsLake(a: WorldPoint, b: WorldPoint, clearance: number) {
+  // In ellipse coordinates the closest point on the segment can be tested against a unit circle.
+  const radiusX = lake.radiusX + walkerRadius + clearance
+  const radiusZ = lake.radiusZ + walkerRadius + clearance
+  const x = (a.x - lake.x) / radiusX
+  const z = (a.z - lake.z) / radiusZ
+  const dx = (b.x - a.x) / radiusX
+  const dz = (b.z - a.z) / radiusZ
+  const lengthSquared = dx * dx + dz * dz
+  const t = lengthSquared ? Math.min(1, Math.max(0, -(x * dx + z * dz) / lengthSquared)) : 0
+  return (x + t * dx) ** 2 + (z + t * dz) ** 2 < 1
 }
 
 export function planWalkPath(from: WorldPoint, to: WorldPoint, clearance = 0): WorldPoint[] {
@@ -152,13 +187,20 @@ export function planWalkPath(from: WorldPoint, to: WorldPoint, clearance = 0): W
   if (isSegmentClear(from, to, clearance)) return [to]
 
   const nodes: WorldPoint[] = [from]
-  for (const place of places) {
+  for (const { x, z, halfX, halfZ } of obstacles) {
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const corner = { x: place.x + sx * (cornerOffset.x + clearance), z: place.z + sz * (cornerOffset.z + clearance) }
+        const corner = { x: x + sx * (halfX + cornerMargin + clearance), z: z + sz * (halfZ + cornerMargin + clearance) }
         if (isMoveable(corner.x, corner.z, clearance)) nodes.push(corner)
       }
     }
+  }
+  for (let i = 0; i < 8; i++) {
+    const angle = i * Math.PI / 4
+    nodes.push({
+      x: lake.x + Math.cos(angle) * (lake.radiusX + walkerRadius + clearance) * 1.14,
+      z: lake.z + Math.sin(angle) * (lake.radiusZ + walkerRadius + clearance) * 1.14,
+    })
   }
   const goalIndex = nodes.length
   nodes.push(to)
@@ -185,7 +227,7 @@ export function planWalkPath(from: WorldPoint, to: WorldPoint, clearance = 0): W
     }
   }
 
-  if (previous[goalIndex] === -1) return [to]
+  if (previous[goalIndex] === -1) return []
   const path: WorldPoint[] = []
   for (let cursor = goalIndex; cursor > 0; cursor = previous[cursor]) path.push(nodes[cursor])
   return path.reverse()

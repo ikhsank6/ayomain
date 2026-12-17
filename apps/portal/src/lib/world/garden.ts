@@ -1,6 +1,7 @@
 export const crops = {
   tomato: { name: 'Tomat', icon: '🍅', growthMs: 42_000 },
   carrot: { name: 'Wortel', icon: '🥕', growthMs: 36_000 },
+  strawberry: { name: 'Stroberi', icon: '🍓', growthMs: 30_000 },
   palm: { name: 'Sawit', icon: '🌴', growthMs: 58_000 },
 } as const
 
@@ -70,7 +71,7 @@ export function isGardenGround(x: number, z: number) {
   return (x > 1.8 && x < 9.4 && z > 4.4 && z < 7.75) || fieldPlotAt(x, z) !== undefined || isNearOrchard(x, z)
 }
 
-const emptyCounts = (): CropCounts => ({ tomato: 0, carrot: 0, palm: 0 })
+const emptyCounts = (): CropCounts => ({ tomato: 0, carrot: 0, strawberry: 0, palm: 0 })
 
 export function restoreGarden(saved?: StoredGarden): Garden {
   if (!saved) return newGarden()

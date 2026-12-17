@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { MapPin } from 'lucide-vue-next'
 import { orchardField } from '../lib/world/garden'
+import { fences, lake } from '../lib/world/places'
 import {
   fromMinimapPercent, isMoveable, minimapBeds, minimapBuildings, minimapLocations, minimapRoads,
-  planWalkPath, toMinimapPercent, tractorClearance, worldBounds, worldDepth, worldWidth, type AvatarPose, type WorldPoint,
+  toMinimapPercent, tractorClearance, worldBounds, worldDepth, worldWidth, type AvatarPose, type WorldPoint,
 } from '../lib/world/minimap'
 
 const props = defineProps<{
@@ -30,10 +31,10 @@ const locations = computed(() => minimapLocations.filter(loc => !props.pose.driv
 const playerPos = computed(() => toMinimapPercent(props.pose.x, props.pose.z))
 const activeLocation = computed(() => minimapLocations.find(loc => loc.id === props.nearbyId))
 const targetLocation = computed(() => minimapLocations.find(loc => loc.id === props.targetId))
+const destination = computed(() => props.pose.path?.at(-1))
 const routePoints = computed(() => {
-  if (!props.pose.target) return ''
-  const points = planWalkPath({ x: props.pose.x, z: props.pose.z }, props.pose.target, clearance.value)
-  return [{ x: props.pose.x, z: props.pose.z }, ...points].map(point => `${point.x},${point.z}`).join(' ')
+  if (!props.pose.path) return ''
+  return [props.pose, ...props.pose.path].map(point => `${point.x},${point.z}`).join(' ')
 })
 
 function onCanvasClick(event: MouseEvent) {
@@ -62,6 +63,7 @@ function onCanvasClick(event: MouseEvent) {
         <rect :x="worldBounds.minX" :y="worldBounds.minZ" :width="worldWidth" :height="worldDepth" fill="#7ec266" />
         <ellipse cx="3" cy="5" rx="23" ry="16.5" fill="#93cf70" />
         <rect :x="orchardField.x" :y="orchardField.z" :width="orchardField.width" :height="orchardField.depth" rx="0.6" fill="#7eaa56" />
+        <ellipse :cx="lake.x" :cy="lake.z" :rx="lake.radiusX" :ry="lake.radiusZ" fill="#46a9bc" stroke="#b4dcca" stroke-width="0.35" />
 
         <path
           v-for="(road, index) in minimapRoads"
@@ -73,6 +75,9 @@ function onCanvasClick(event: MouseEvent) {
           stroke-linecap="round"
           stroke-linejoin="round"
         />
+
+        <line v-for="fence in fences" :key="`${fence.x},${fence.z}`" :x1="fence.x" :y1="fence.z" :x2="fence.endX" :y2="fence.endZ"
+          stroke="#fbebba" stroke-width="0.32" stroke-linecap="round" />
 
         <rect
           v-for="building in minimapBuildings"
@@ -112,9 +117,9 @@ function onCanvasClick(event: MouseEvent) {
           stroke-linejoin="round"
         />
         <circle
-          v-if="pose.target"
-          :cx="pose.target.x"
-          :cy="pose.target.z"
+          v-if="destination"
+          :cx="destination.x"
+          :cy="destination.z"
           r="0.72"
           fill="#fff0a3"
           stroke="#173d33"
@@ -203,6 +208,9 @@ function onCanvasClick(event: MouseEvent) {
 .minimap-building--green { fill: #da6851; opacity: 0.7; }
 .minimap-building--purple { fill: #8273bc; opacity: 0.7; }
 .minimap-building--teal { fill: #2c9c94; opacity: 0.72; }
+.minimap-building--blue { fill: #4592d6; opacity: 0.72; }
+.minimap-building--red { fill: #e5584f; opacity: 0.75; }
+.minimap-building--pink { fill: #b95a82; opacity: 0.78; }
 
 .minimap-pin {
   --pin-fill: #643e2b;
@@ -223,8 +231,12 @@ function onCanvasClick(event: MouseEvent) {
 .minimap-pin--green { --pin-fill: #315937; --pin-accent: #bbe497; }
 .minimap-pin--purple { --pin-fill: #4f436f; --pin-accent: #ddc2f1; }
 .minimap-pin--teal { --pin-fill: #245c5d; --pin-accent: #9ae5dc; }
+.minimap-pin--blue { --pin-fill: #274f78; --pin-accent: #9fd0ff; }
+.minimap-pin--red { --pin-fill: #8d3028; --pin-accent: #ffb69e; }
+.minimap-pin--pink { --pin-fill: #74415e; --pin-accent: #f3bcd6; }
 .minimap-pin--garden { --pin-fill: #385f37; --pin-accent: #f7dc8c; }
 .minimap-pin--tractor { --pin-fill: #744b2e; --pin-accent: #ffca78; }
+.minimap-pin--lake { --pin-fill: #246079; --pin-accent: #a7e4ec; }
 
 .minimap-pin-dot {
   display: grid;

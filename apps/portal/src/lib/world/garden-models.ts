@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from 'three'
+import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector2 } from 'three'
 import { cropTypes, fieldPlots, gardenBedZ, gardenEntrance, plantStage, plotPlant, plotPositions, plotSize, type Crop, type Garden, type GardenPlot } from './garden'
 
 export function createGardenModels() {
@@ -7,6 +7,10 @@ export function createGardenModels() {
   const sphere = new SphereGeometry(1, 12, 8)
   const stem = new CylinderGeometry(1, 1, 1, 8)
   const cone = new ConeGeometry(1, 1, 10)
+  const berry = new LatheGeometry([
+    new Vector2(0, -0.16), new Vector2(0.056, -0.137), new Vector2(0.103, -0.077),
+    new Vector2(0.145, 0.012), new Vector2(0.137, 0.076), new Vector2(0.086, 0.109), new Vector2(0, 0.112),
+  ], 14)
   const palette = {
     dirt: new MeshStandardMaterial({ color: 0xab7048, roughness: 0.95 }),
     wet: new MeshStandardMaterial({ color: 0x79492e, roughness: 0.95 }),
@@ -17,12 +21,13 @@ export function createGardenModels() {
     stem: new MeshStandardMaterial({ color: 0x256941, roughness: 0.9 }),
     orange: new MeshStandardMaterial({ color: 0xf79948, roughness: 0.84 }),
     red: new MeshStandardMaterial({ color: 0xeb664b, roughness: 0.84 }),
+    berry: new MeshStandardMaterial({ color: 0xdc3e56, roughness: 0.82 }),
     seed: new MeshStandardMaterial({ color: 0xf0c274, roughness: 0.89 }),
     selected: new MeshStandardMaterial({ color: 0xffdf83, roughness: 0.84 }),
   }
 
   function part(
-    parent: Group, geometry: BoxGeometry | SphereGeometry | CylinderGeometry | ConeGeometry,
+    parent: Group, geometry: BufferGeometry,
     material: MeshStandardMaterial, position: [number, number, number], scale: [number, number, number],
   ) {
     const mesh = new Mesh(geometry, material)
@@ -54,6 +59,33 @@ export function createGardenModels() {
     part(tomato, sphere, palette.leaf, [0, 0.1, 0], [0.064, 0.027, 0.066])
     parent.add(tomato)
     return tomato
+  }
+
+  function strawberry(parent: Group, x: number, y: number, z: number, scale: number) {
+    const fruit = new Group()
+    fruit.position.set(x, y, z)
+    fruit.scale.setScalar(scale)
+    part(fruit, berry, palette.berry, [0, 0, 0], [1, 1, 1])
+    for (let i = 0; i < 5; i++) {
+      const angle = i * Math.PI * 2 / 5
+      const dx = Math.sin(angle)
+      const dz = Math.cos(angle)
+      part(fruit, sphere, palette.leaf, [dx * 0.063, 0.107, dz * 0.063], [0.038, 0.014, 0.074]).rotation.y = angle
+      part(fruit, sphere, palette.seed, [dx * 0.142, 0.032, dz * 0.142], [0.012, 0.016, 0.012])
+      const lowerAngle = angle + 0.56
+      part(fruit, sphere, palette.seed, [Math.sin(lowerAngle) * 0.101, -0.08, Math.cos(lowerAngle) * 0.101], [0.011, 0.014, 0.011])
+    }
+    parent.add(fruit)
+    return fruit
+  }
+
+  function makeStrawberries(parent: Group) {
+    const fruit = new Group()
+    strawberry(fruit, -0.17, 0.396, 0.12, 0.76).rotation.z = -0.25
+    strawberry(fruit, 0.16, 0.37, 0.1, 0.71).rotation.z = 0.29
+    strawberry(fruit, 0.02, 0.45, -0.12, 0.79)
+    parent.add(fruit)
+    return fruit
   }
 
   const frond = new BufferGeometry()
@@ -152,7 +184,11 @@ export function createGardenModels() {
     carrot(carrots, 0.14, 0.3, -0.08, 0.72)
     group.add(carrots)
 
-    return { group, highlight, soil, seeds, foliage, tomatoes, carrots, palm: undefined as ReturnType<typeof makePalm> | undefined }
+    return {
+      group, highlight, soil, seeds, foliage, tomatoes, carrots,
+      strawberries: undefined as Group | undefined,
+      palm: undefined as ReturnType<typeof makePalm> | undefined,
+    }
   }
 
   const plots = new Map<GardenPlot, ReturnType<typeof makePlot>>()
@@ -192,14 +228,14 @@ export function createGardenModels() {
     part(stand, box, palette.darkWood, [side * 0.53, 0.3, 0], [0.1, 0.6, 0.56])
   }
   part(stand, box, palette.wood, [0, 0.59, 0], [2.12, 0.12, 0.68])
-  const display: Record<Crop, Group[]> = { tomato: [], carrot: [], palm: [] }
+  const display: Record<Crop, Group[]> = { tomato: [], carrot: [], strawberry: [], palm: [] }
+  const produceModels = { tomato, carrot, strawberry, palm: palmBunch }
   for (const [i, crop] of cropTypes.entries()) {
-    const x = (i - 1) * 0.68
-    part(stand, box, palette.darkWood, [x, 0.77, 0], [0.61, 0.24, 0.51])
-    part(stand, box, palette.wood, [x, 0.85, 0.02], [0.64, 0.1, 0.5])
-    for (const offset of [-0.17, 0, 0.17]) {
-      const model = crop === 'tomato' ? tomato(stand, x + offset, 0.97, 0, 0.62) : crop === 'carrot'
-        ? carrot(stand, x + offset, 1.0, 0.02, 0.59) : palmBunch(stand, x + offset, 0.97, 0.01, 0.52)
+    const x = (i - (cropTypes.length - 1) / 2) * 0.52
+    part(stand, box, palette.darkWood, [x, 0.77, 0], [0.47, 0.24, 0.51])
+    part(stand, box, palette.wood, [x, 0.85, 0.02], [0.5, 0.1, 0.5])
+    for (const offset of [-0.137, 0, 0.137]) {
+      const model = produceModels[crop](stand, x + offset, crop === 'carrot' ? 1.0 : 0.97, 0.01, 0.49)
       if (crop === 'carrot') model.rotation.z = -0.8
       display[crop].push(model)
     }
@@ -221,10 +257,15 @@ export function createGardenModels() {
       plot.group.visible = stage !== 'grass'
       plot.soil.material = stage === 'sprout' || stage === 'leafy' ? palette.wet : palette.dirt
       plot.seeds.visible = stage === 'seed'
-      plot.foliage.visible = plant?.crop !== 'palm' && (stage === 'sprout' || stage === 'leafy' || (stage === 'ripe' && plant?.crop === 'tomato'))
-      plot.foliage.scale.setScalar(stage === 'sprout' ? 0.35 : stage === 'leafy' ? 0.7 : 1)
+      const isStrawberry = plant?.crop === 'strawberry'
+      const strawberryRipe = stage === 'ripe' && isStrawberry
+      plot.foliage.visible = plant?.crop !== 'palm' && (stage === 'sprout' || stage === 'leafy' || strawberryRipe || (stage === 'ripe' && plant?.crop === 'tomato'))
+      const foliageScale = stage === 'sprout' ? 0.35 : stage === 'leafy' ? 0.7 : 1
+      plot.foliage.scale.set(foliageScale, foliageScale * (isStrawberry ? 0.55 : 1), foliageScale)
       plot.tomatoes.visible = stage === 'ripe' && plant?.crop === 'tomato'
       plot.carrots.visible = stage === 'ripe' && plant?.crop === 'carrot'
+      if (strawberryRipe) plot.strawberries ??= makeStrawberries(plot.group)
+      if (plot.strawberries) plot.strawberries.visible = strawberryRipe
       const palmVisible = plant?.crop === 'palm' && stage !== 'seed'
       if (palmVisible) plot.palm ??= makePalm(plot.group)
       if (plot.palm) {

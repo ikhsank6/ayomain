@@ -1,0 +1,8 @@
+{
+  "name": "@games/pattern-play",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "typecheck": "tsc" },
+  "dependencies": { "@platform/game-kit": "workspace:*", "three": "^0.187.0" },
+  "devDependencies": { "@types/three": "^0.187.0", "vite": "^7.3.0" }
+}
